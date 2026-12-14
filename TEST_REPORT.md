@@ -51,3 +51,5 @@
   Local assemble, lint and generated schema extraction were unavailable.
 
 CI commits 9075f6d and afc67f0: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. JDK 21 run [49368622189](https://github.com/ozkanakinnn-hash/Paw/actions/runs/49368622189) (5cbd84a): assembleDebug, testDebugUnitTest and lintDebug all passed. The downloaded test report confirms 25 tests, 0 failures, 0 skipped. Generated Room schema 2 extracted from the actual artifact and committed. Run 49368922105 checks the additional low-stock change and new Compose CRUD test.
+
+Run 49368922105 (dc10df0): assembleDebug and lintDebug succeeded; 25/26 tests passed. The new UI CRUD test stalled in Compose idling while opening the record dialog. The record editor was converted to a scrollable inline screen with back/cancel support and the Room flow subscriptions are remembered across recomposition. The same CRUD test is retained and rerun; no failing test was removed.

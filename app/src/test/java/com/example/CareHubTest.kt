@@ -28,15 +28,16 @@ class CareHubTest {
         val db=Room.inMemoryDatabaseBuilder(context,PawLifeDatabase::class.java).build()
         val pet=PetProfile("p","Pati",species=PetSpecies.DOG,createdAtEpochMillis=0,updatedAtEpochMillis=0)
         runBlocking { db.petDao().upsertPet(PetProfileEntity.fromDomain(pet)) }
+        val repo=CareRepository(db)
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalAppStrings provides LocalizationRegistry.stringsFor(AppLanguage.EN),LocalEffectiveLocale provides Locale.ENGLISH) {
-                    PawLifeTheme(themeMode=ThemeMode.LIGHT){CareHub(pet,CareRepository(db))}
+                    PawLifeTheme(themeMode=ThemeMode.LIGHT){CareHub(pet,repo)}
                 }
             }
             compose.onNodeWithTag("care_hub").performScrollToNode(hasText("New record"))
             compose.onNodeWithText("New record").performClick()
-            compose.onNodeWithTag("care_editor_title").performTextInput("Sample vaccination")
+            compose.onNodeWithTag("care_editor_title").performTextReplacement("Sample vaccination")
             compose.onNodeWithText("Save").performClick()
             compose.waitUntil(10000){runBlocking{db.careDao().entries("p").any{it.title=="Sample vaccination"}}}
             Assert.assertEquals(1,runBlocking{db.careDao().entries("p").size})

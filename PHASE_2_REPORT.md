@@ -36,3 +36,5 @@ manual device tests must be completed to satisfy all original Phase 2 requiremen
 Phase 3/4 are intentionally not implemented. See KNOWN_ISSUES.md.
 
 Record and plan photos use the existing private-media pipeline; manual Photo Picker test pending. Low-stock notifications are implemented; the newest UI CRUD test awaits CI.
+
+Latest UI finding: run 49368922105 passed assembly and lint but the new Compose CRUD test failed on dialog idling (25/26 passed). The editor now uses a full-height scrollable screen with stable subscriptions. Revalidation pending.

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,8 +65,8 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
 @Composable private fun CareHubContent(pet: PetProfile, repository: CareRepository, modifier: Modifier) {
     val text=careText()
     val locale=LocalEffectiveLocale.current
-    val plans by repository.plans(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
-    val entries by repository.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
+    val plans by remember(repository,pet.id) { repository.plans(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
+    val entries by remember(repository,pet.id) { repository.entries(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
     var kind by remember { mutableStateOf(CareKind.VACCINE) }
     var editPlan by remember { mutableStateOf<CarePlan?>(null) }
     var editEntry by remember { mutableStateOf<CareEntry?>(null) }
@@ -83,6 +84,14 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
     fun choosePhoto(id:String,isPlan:Boolean){
         photoTarget=id to isPlan
         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    editPlan?.let { p ->
+        CareEditor(plan=p,entry=null,modifier=modifier,saveError=error,onDismiss={editPlan=null;error=false},onPlan={ value->operation { repository.save(value);editPlan=null } },onEntry={})
+        return
+    }
+    editEntry?.let { e ->
+        CareEditor(plan=null,entry=e,modifier=modifier,saveError=error,onDismiss={editEntry=null;error=false},onPlan={},onEntry={value->operation { if(repository.record(value)) { editEntry=null;error=false } else error=true }})
+        return
     }
     LazyColumn(modifier.fillMaxSize().testTag("care_hub"), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
@@ -151,8 +160,6 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
             } }
         }
     }
-    editPlan?.let { p -> CareEditor(plan=p,entry=null,saveError=error,onDismiss={editPlan=null},onPlan={ value->operation { repository.save(value);editPlan=null } },onEntry={}) }
-    editEntry?.let { e -> CareEditor(plan=null,entry=e,saveError=error,onDismiss={editEntry=null},onPlan={},onEntry={value->operation { if(repository.record(value)) editEntry=null else error=true }}) }
     pendingDelete?.let { e -> ConfirmDelete({pendingDelete=null}) { operation { repository.delete(e);pendingDelete=null } } }
     pendingArchive?.let { p -> ConfirmDelete({pendingArchive=null}) { operation { repository.archive(p);pendingArchive=null } } }
 }
@@ -165,7 +172,7 @@ private fun parseAmount(raw:String):Double? = raw.trim().replace(',','.').toDoub
 private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.STOCK->"g";CareKind.WATER->"ml";CareKind.WEIGHT->"kg";CareKind.WALK,CareKind.PLAY,CareKind.SLEEP->"min";else->""}
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun CareEditor(plan: CarePlan?, entry: CareEntry?, saveError:Boolean, onDismiss:()->Unit,onPlan:(CarePlan)->Unit,onEntry:(CareEntry)->Unit) {
+@Composable private fun CareEditor(plan: CarePlan?, entry: CareEntry?, modifier:Modifier, saveError:Boolean, onDismiss:()->Unit,onPlan:(CarePlan)->Unit,onEntry:(CareEntry)->Unit) {
     val text=careText()
     val locale=LocalEffectiveLocale.current
     val context=LocalContext.current
@@ -198,8 +205,10 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         val d=LocalDate.ofEpochDay(initial)
         DatePickerDialog(context,{ _,y,m,dd -> change(LocalDate.of(y,m+1,dd).toEpochDay()) },d.year,d.monthValue-1,d.dayOfMonth).show()
     }
-    AlertDialog(onDismissRequest=onDismiss,title={Text(text.kind(kind))},text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    BackHandler(onBack=onDismiss)
+    Column(modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Text(text.kind(kind),style=MaterialTheme.typography.headlineSmall)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(title,{title=it},label={Text(text["title"])},singleLine=true,modifier=Modifier.fillMaxWidth().testTag("care_editor_title"))
             if(kind.quantity) {
                 OutlinedTextField(amount,{amount=it},label={Text(text["amount"])},singleLine=true,modifier=Modifier.fillMaxWidth())
@@ -235,15 +244,19 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
             if(invalid) Text(text["invalid"],color=MaterialTheme.colorScheme.error)
             if(saveError) Text(text["error"],color=MaterialTheme.colorScheme.error)
         }
-    },confirmButton={TextButton(onClick={
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+            TextButton(onClick=onDismiss){Text(text["cancel"])}
+            Button(onClick={
         val a=parseAmount(amount)
         if(details.values.any{it.length>300} || (kind==CareKind.STOCK && !details["threshold"].isNullOrBlank() && details["threshold"]?.replace(',','.')?.toDoubleOrNull()?.let{it.isFinite()&&it>=0}!=true) || (repeat==RepeatRule.INTERVAL && (interval.toIntOrNull()?:0) !in 1..365) || title.isBlank()||title.length>120||notes.length>2000||unit.length>30||(amount.isNotBlank() && (a==null||unit.isBlank())) ||
-            (kind in listOf(CareKind.STOCK,CareKind.WEIGHT) && a==null) || (repeat!=RepeatRule.ONCE && end!=null && end!!<day)) {invalid=true;return@TextButton}
+            (kind in listOf(CareKind.STOCK,CareKind.WEIGHT) && a==null) || (repeat!=RepeatRule.ONCE && end!=null && end!!<day)) {invalid=true;return@Button}
         val value=if(kind==CareKind.WEIGHT && unit=="lb") a?.div(2.2046226218) else a
         val canonicalUnit=if(kind==CareKind.WEIGHT) "kg" else if(value==null) "" else unit.trim()
         if(plan!=null) onPlan(plan.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),startDay=day,minute=minute, repeat=repeat,endDay=if(repeat==RepeatRule.ONCE)null else end,reminder=reminder,intervalDays=if(repeat==RepeatRule.INTERVAL)interval.toIntOrNull()?:1 else 1,details=details.filterValues{it.isNotBlank()}))
         else if(entry!=null) onEntry(entry.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),time=LocalDate.ofEpochDay(day).atTime(minute/60,minute%60).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),status=status,details=details.filterValues{it.isNotBlank()}))
-    }){Text(text["save"])}},dismissButton={TextButton(onClick=onDismiss){Text(text["cancel"])}})
+            }){Text(text["save"])}
+        }
+    }
 }
 
 @Composable fun CareToday(pet:PetProfile,repo:CareRepository,pets:List<PetProfile> = listOf(pet),weightUnit:WeightUnit=WeightUnit.KG,onOpen:()->Unit) {
@@ -259,8 +272,8 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
 }
 @Composable private fun PetCareToday(pet:PetProfile,repo:CareRepository,weightUnit:WeightUnit,onOpen:()->Unit) {
     key(pet.id) {
-        val plans by repo.plans(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
-        val entries by repo.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
+        val plans by remember(repo,pet.id) { repo.plans(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
+        val entries by remember(repo,pet.id) { repo.entries(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
         val now=System.currentTimeMillis()
         val day=CareSchedule.day(now)
         val today=CareSchedule.between(plans,day,day)
@@ -312,8 +325,8 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
 @Composable fun CareCalendar(pet:PetProfile?, repo:CareRepository, modifier:Modifier=Modifier) {
     if(pet==null){EmptyPet(modifier);return}
     key(pet.id) {
-        val plans by repo.plans(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
-        val entries by repo.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
+        val plans by remember(repo,pet.id) { repo.plans(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
+        val entries by remember(repo,pet.id) { repo.entries(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
         val locale=LocalEffectiveLocale.current
         val text=careText()
         var day by remember { mutableLongStateOf(CareSchedule.day(System.currentTimeMillis())) }
@@ -358,8 +371,8 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
 @Composable fun CareInsights(pet:PetProfile?,repo:CareRepository,modifier:Modifier=Modifier,weightUnit:WeightUnit=WeightUnit.KG) {
     if(pet==null){EmptyPet(modifier);return}
     key(pet.id) {
-        val entries by repo.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
-        val plans by repo.plans(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
+        val entries by remember(repo,pet.id) { repo.entries(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
+        val plans by remember(repo,pet.id) { repo.plans(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
         val text=careText();val locale=LocalEffectiveLocale.current
         var range by remember { mutableIntStateOf(7) }
         val today=CareSchedule.day(System.currentTimeMillis())

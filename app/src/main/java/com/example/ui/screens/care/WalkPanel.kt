@@ -30,7 +30,7 @@ import kotlin.math.cos
     val context=LocalContext.current
     val db=(context.applicationContext as? PawLifeApplication)?.container?.careDatabase ?: return
     val dao=db.walkDao()
-    val sessions by dao.observe(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
+    val sessions by remember(dao,pet.id) { dao.observe(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
     val runningId by WalkService.running.collectAsStateWithLifecycle()
     val text=CareText.forLocale(LocalEffectiveLocale.current)
     val locale=LocalEffectiveLocale.current
@@ -93,7 +93,7 @@ import kotlin.math.cos
 }
 @Composable private fun RoutePreview(id:String) {
     val app=LocalContext.current.applicationContext as? PawLifeApplication ?:return
-    val points by app.container.careDatabase.walkDao().observePoints(id).collectAsStateWithLifecycle(initialValue=emptyList())
+    val points by remember(app,id) { app.container.careDatabase.walkDao().observePoints(id) }.collectAsStateWithLifecycle(initialValue=emptyList())
     val color=MaterialTheme.colorScheme.primary
     if(points.size<2)return
     Canvas(Modifier.fillMaxWidth().height(150.dp)){
