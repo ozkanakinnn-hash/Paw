@@ -1,6 +1,6 @@
 # PawLife — Product Roadmap (4 Phases)
 
-PawLife is executed in four strictly bounded delivery phases. **Only Phase 1 is implemented in the current release.**
+PawLife is executed in four strictly bounded delivery phases. **Phase 1 is the last verified release. Phase 2 implementation is on a review branch pending Android build and device tests.**
 
 ---
 
@@ -18,7 +18,7 @@ PawLife is executed in four strictly bounded delivery phases. **Only Phase 1 is 
 
 ---
 
-## Phase 2 — Daily Care, Health Tracking & Local Notifications ⏳ **PLANNED (Not Implemented)**
+## Phase 2 — Daily Care, Health Tracking & Local Notifications 🔧 **IMPLEMENTED CORE — NOT RELEASE VERIFIED**
 - [ ] Vaccination records, booster schedules, and overdue indicators
 - [ ] Medication & supplement schedules with dosage tracking
 - [ ] Daily care checklists (feeding, water, walks, grooming, litter/habitat care)
@@ -29,7 +29,7 @@ PawLife is executed in four strictly bounded delivery phases. **Only Phase 1 is 
 
 ---
 
-## Phase 3 — Digital Pet ID, Documents, Nutrition & Insights ⏳ **PLANNED (Not Implemented)**
+## Phase 3 — Digital Pet ID, Documents, Shared Care & Insights ⏳ **PLANNED (Not Implemented)**
 - [ ] Document vault for clinic receipts, lab results, and vaccine cards
 - [ ] Exportable PDF health summary & offline QR digital pet identity card
 - [ ] Nutrition & calorie planner, activity/walk logs, and milestone memories
@@ -38,8 +38,8 @@ PawLife is executed in four strictly bounded delivery phases. **Only Phase 1 is 
 
 ---
 
-## Phase 4 — Cloud Sync, Family Sharing & Commercial Layer ⏳ **PLANNED (Not Implemented)**
+## Phase 4 — Commercial Layer & Android Release ⏳ **PLANNED (Not Implemented)**
 - [ ] Optional encrypted user accounts & multi-device cloud backup/sync
 - [ ] Family & co-caregiver sharing with role-based permissions
 - [ ] Commercial subscription / pro tier entitlements and restore flows
-- [ ] Dedicated iOS parity delivery (KMP / Flutter port if targeted for App Store)
+- [ ] Android release validation; iOS is outside current scope

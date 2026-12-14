@@ -77,7 +77,8 @@ fun TodayScreen(
     onEditPet: (String) -> Unit,
     onViewPetDetails: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    careContent: (@Composable () -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
     val locale = LocalEffectiveLocale.current
@@ -223,6 +224,7 @@ fun TodayScreen(
                 }
             }
 
+            if (careContent != null) { item { careContent() } } else {
             // Daily Care Empty Infrastructure Card (No fake tasks or percentages)
             item {
                 PhaseInfrastructureCard(
@@ -245,6 +247,7 @@ fun TodayScreen(
                 )
             }
 
+            }
             item { Spacer(modifier = Modifier.height(PawLifeTokens.SpaceMD)) }
         }
     }

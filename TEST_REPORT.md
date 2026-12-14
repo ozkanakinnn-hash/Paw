@@ -36,3 +36,20 @@
 | 18 | Small screens, large system font scale, long names | `PawLifeRobolectricTest`: `small screen, large font scale, and German locale render cleanly without errors` | ✅ Passed (Automated) | Tested `w320dp-h568dp`, `fontScale = 1.6f`, German locale, `"Maximilian von Schnauzer"`. |
 | 19 | Offline mode (no network dependency) | Code audit (`AndroidManifest.xml` + `SafeMediaStorage`) + Robolectric suite | ✅ Passed (Automated) | Zero `INTERNET` permission, zero network calls; entire test suite runs offline. |
 | 20 | Delete All Local Data resets app cleanly | `PawLifeRobolectricTest`: `settings language switch updates ui immediately and delete all data wipes database` | ✅ Passed (Automated) | Cleared `pet_profiles`, `local_media`, `app_settings`, `onboarding_state`, and private media files, routing back to Onboarding. |
+
+
+## Phase 2 branch verification
+
+- Offline SQLite migration (v1 schema fixture), existing profile retention, unique
+  occurrence slots, cross-pet isolation, cascade deletion: PASS.
+- Localization structure: all 10 languages contain 77 new keys; PASS.
+- Manifest and backup rule XML parse: PASS.
+- Added 7 domain/translation tests, 2 Room/Robolectric tests and 1 Compose CRUD test.
+  Final passing results are not yet verified. Historical Phase 1 results above are not a Phase 2 pass.
+- Gradle wrapper attempted: download failed with `java.net.SocketException: Network is unreachable`.
+  No Android SDK or cached Gradle installation is present in the development executor.
+  Local assemble, lint and generated schema extraction were unavailable.
+
+CI commits 9075f6d and afc67f0: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. JDK 21 run [49368622189](https://github.com/ozkanakinnn-hash/Paw/actions/runs/49368622189) (5cbd84a): assembleDebug, testDebugUnitTest and lintDebug all passed. The downloaded test report confirms 25 tests, 0 failures, 0 skipped. Generated Room schema 2 extracted from the actual artifact and committed. Run 49368922105 checks the additional low-stock change and new Compose CRUD test.
+
+Run 49368922105 (dc10df0): assembleDebug and lintDebug succeeded; 25/26 tests passed. The new UI CRUD test stalled in Compose idling while opening the record dialog. The record editor was converted to a scrollable inline screen with back/cancel support and the Room flow subscriptions are remembered across recomposition. The same CRUD test is retained and rerun; no failing test was removed.

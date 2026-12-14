@@ -23,3 +23,11 @@
 - **Database & Testing:**
   - Room SQLite schema v1 (`pet_profiles`, `local_media`, `app_settings`, `onboarding_state`) with exported schema JSON and migration registry.
   - Automated unit and Robolectric Compose/Room tests (`PawLifeDomainUnitTest`, `PawLifeRobolectricTest`).
+
+
+## Phase 2 — review branch
+- Add Room v2, care plans and entries, reminder delivery records, GPS walks and points.
+- Replace pet REPLACE with upsert; disable automatic backup.
+- Connect the five-tab app to care, calendar, dashboard and insights data.
+- Add local notifications, optional GPS foreground tracking, 10-language care strings.
+- Add regression tests and offline structural check; Android build pending.

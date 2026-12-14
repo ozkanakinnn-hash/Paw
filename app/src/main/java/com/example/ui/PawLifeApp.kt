@@ -51,6 +51,7 @@ import com.example.core.di.AppContainer
 import com.example.core.i18n.LocalAppStrings
 import com.example.core.i18n.LocalEffectiveLocale
 import com.example.core.i18n.LocalizationRegistry
+import com.example.ui.screens.care.*
 import com.example.ui.screens.calendar.CalendarScreen
 import com.example.ui.screens.health.HealthScreen
 import com.example.ui.screens.insights.InsightsScreen
@@ -94,7 +95,9 @@ enum class MainTab(
 @Composable
 fun PawLifeApp(
     container: AppContainer,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    requestedPetId: String? = null,
+    onRequestConsumed: () -> Unit = {}
 ) {
     val appViewModel: AppViewModel = viewModel(
         factory = AppViewModel.Factory(
@@ -119,6 +122,17 @@ fun PawLifeApp(
             val navController = rememberNavController()
             var selectedTab by rememberSaveable { mutableStateOf(MainTab.TODAY) }
 
+            LaunchedEffect(requestedPetId,uiState.launchDestination) {
+                if(requestedPetId!=null && uiState.launchDestination==AppLaunchDestination.Main) {
+                    if(uiState.pets.any{it.id==requestedPetId}) {
+                        appViewModel.setActivePet(requestedPetId)
+                        selectedTab=MainTab.TODAY
+                        if(navController.currentBackStackEntry?.destination?.route!=PawLifeRoutes.MAIN)
+                            navController.navigate(PawLifeRoutes.MAIN){popUpTo(navController.graph.id){inclusive=true}}
+                    }
+                    onRequestConsumed()
+                }
+            }
             LaunchedEffect(uiState.launchDestination) {
                 val currentRoute = navController.currentBackStackEntry?.destination?.route
                 when (uiState.launchDestination) {
@@ -185,11 +199,12 @@ fun PawLifeApp(
                                 onEditPet = { petId -> navController.navigate(PawLifeRoutes.petEditor(petId)) },
                                 onViewPetDetails = { petId -> navController.navigate(PawLifeRoutes.petDetail(petId)) },
                                 onOpenSettings = { navController.navigate(PawLifeRoutes.SETTINGS) },
-                                modifier = contentModifier
+                                modifier = contentModifier,
+                                careContent = if(container.careRepository != null && uiState.activePet != null) { { CareToday(requireNotNull(uiState.activePet),requireNotNull(container.careRepository),uiState.pets,uiState.settings.weightUnit) { selectedTab=MainTab.HEALTH } } } else null
                             )
-                            MainTab.HEALTH -> HealthScreen(modifier = contentModifier)
-                            MainTab.CALENDAR -> CalendarScreen(modifier = contentModifier)
-                            MainTab.INSIGHTS -> InsightsScreen(modifier = contentModifier)
+                            MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier) } ?: HealthScreen(modifier = contentModifier)
+                            MainTab.CALENDAR -> container.careRepository?.let { CareCalendar(uiState.activePet,it,contentModifier) } ?: CalendarScreen(modifier = contentModifier)
+                            MainTab.INSIGHTS -> container.careRepository?.let { CareInsights(uiState.activePet,it,contentModifier,uiState.settings.weightUnit) } ?: InsightsScreen(modifier = contentModifier)
                             MainTab.PROFILE -> ProfileScreen(
                                 pets = uiState.pets,
                                 activePetId = uiState.activePet?.id,

@@ -2,6 +2,8 @@ package com.example.core.di
 
 import android.content.Context
 import com.example.data.local.db.PawLifeDatabase
+import com.example.data.care.CareRepository
+import com.example.core.reminders.CareReminders
 import com.example.data.local.media.SafeMediaStorage
 import com.example.data.repository.LocalMediaRepository
 import com.example.data.repository.LocalPetRepository
@@ -14,31 +16,35 @@ interface AppContainer {
     val petRepository: PetRepository
     val settingsRepository: SettingsRepository
     val mediaRepository: MediaRepository
+    val careRepository: CareRepository? get() = null
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext = context.applicationContext
-    private val database: PawLifeDatabase by lazy { PawLifeDatabase.create(appContext) }
+    val careDatabase: PawLifeDatabase by lazy { PawLifeDatabase.create(appContext) }
     private val safeMediaStorage: SafeMediaStorage by lazy { SafeMediaStorage(appContext) }
+
+    override val careRepository: CareRepository by lazy { CareRepository(careDatabase,mediaRepository) { CareReminders.refresh(appContext,careDatabase) } }
 
     override val mediaRepository: MediaRepository by lazy {
         LocalMediaRepository(
-            localMediaDao = database.localMediaDao(),
+            localMediaDao = careDatabase.localMediaDao(),
             safeMediaStorage = safeMediaStorage
         )
     }
 
     override val petRepository: PetRepository by lazy {
         LocalPetRepository(
-            petDao = database.petDao(),
-            mediaRepository = mediaRepository
+            petDao = careDatabase.petDao(),
+            mediaRepository = mediaRepository,
+            onChanged = { CareReminders.refresh(appContext,careDatabase) }
         )
     }
 
     override val settingsRepository: SettingsRepository by lazy {
         LocalSettingsRepository(
-            settingsDao = database.appSettingsDao(),
-            onboardingDao = database.onboardingStateDao()
+            settingsDao = careDatabase.appSettingsDao(),
+            onboardingDao = careDatabase.onboardingStateDao()
         )
     }
 }

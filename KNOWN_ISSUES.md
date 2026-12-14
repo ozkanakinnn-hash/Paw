@@ -14,3 +14,16 @@
 
 4. **System Language Follow Behavior:**
    - When `AppLanguage.SYSTEM` is selected, `LocalizationRegistry` resolves `Locale.getDefault()` against the 10 supported locales (`en`, `tr`, `de`, `fr`, `es`, `it`, `pt-BR`, `ja`, `ko`, `nl`) and falls back gracefully to English (`en`) for unsupported OS languages. Because `LocalizationRegistry` is evaluated via Compose state (`remember(uiState.settings.language)`), in-app language changes update instantaneously; OS-level locale changes take effect on configuration change/re-composition.
+
+
+## Phase 2 review branch
+
+- Local Android compilation unavailable; CI run 49368622189 with JDK 21 passed assembly, lint and all 25 tests after fixing the initial JDK setup failure. Latest revision and device tests pending.
+- Reminder delivery is inexact, permission dependent and may be delayed by Android.
+  One reminder per plan/day; separate plans can represent multiple daily times.
+  No exact-alarm entitlement, notification action/snooze, or remote caregiver notification.
+- GPS foreground tracking is device-test pending; approximate location may yield no
+  sufficiently accurate points. Manual walking remains available.
+- Health subcategories use a common entry/plan editor. Dedicated missed-dose UI, module toggles, and broader analysis filters remain follow-up work.
+- Month/day calendar and basic recorded-data analysis exist; full notification settings are still pending.
+- Room schema v2 is retained directly from the successful real CI build.

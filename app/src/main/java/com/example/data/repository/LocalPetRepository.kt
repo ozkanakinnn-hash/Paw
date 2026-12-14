@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 
 class LocalPetRepository(
     private val petDao: PetDao,
-    private val mediaRepository: MediaRepository
+    private val mediaRepository: MediaRepository,
+    private val onChanged: () -> Unit = {}
 ) : PetRepository {
 
     override fun observeAllPets(): Flow<List<PetProfile>> =
@@ -29,10 +30,12 @@ class LocalPetRepository(
     override suspend fun deletePet(petId: String) {
         mediaRepository.deleteMediaForPet(petId)
         petDao.deletePetById(petId)
+        onChanged()
     }
 
     override suspend fun deleteAllPets() {
         mediaRepository.deleteAllMedia()
         petDao.deleteAllPets()
+        onChanged()
     }
 }

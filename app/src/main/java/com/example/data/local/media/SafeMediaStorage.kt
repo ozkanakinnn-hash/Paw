@@ -131,7 +131,7 @@ class SafeMediaStorage(private val context: Context) {
             val file = File(path)
             val rootCanonical = mediaRootDir().canonicalPath
             val targetCanonical = file.canonicalPath
-            if (targetCanonical.startsWith(rootCanonical) && file.exists()) {
+            if (targetCanonical.startsWith(rootCanonical + File.separator) && file.exists()) {
                 file.delete()
             }
         } catch (e: Exception) {
