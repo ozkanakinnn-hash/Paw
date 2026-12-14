@@ -1,0 +1,6 @@
+{
+  "name": "PawLife",
+  "description": "A healthier, happier life for your pet — professional pet health, care, and life management app (Phase 1: Core Architecture, Design System, Onboarding, Multi-Pet Profiles, Local SQLite Persistence, 10 Languages).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Top Left Toe -->
+    <path
+        android:fillColor="#4B805A"
+        android:pathData="M5.6,10.2C4.6,9.5 4.4,7.9 5.2,6.7C6.0,5.5 7.4,5.1 8.4,5.8C9.4,6.5 9.6,8.1 8.8,9.3C8.0,10.5 6.6,10.9 5.6,10.2Z" />
+    <!-- Top Center-Left Toe -->
+    <path
+        android:fillColor="#4B805A"
+        android:pathData="M9.6,7.4C8.9,6.2 9.3,4.6 10.5,3.9C11.7,3.2 13.1,3.7 13.8,4.9C14.5,6.1 14.1,7.7 12.9,8.4C11.7,9.1 10.3,8.6 9.6,7.4Z" />
+    <!-- Top Center-Right Toe -->
+    <path
+        android:fillColor="#4B805A"
+        android:pathData="M14.7,8.7C14.0,7.5 14.5,5.9 15.7,5.2C16.9,4.5 18.3,5.0 19.0,6.2C19.7,7.4 19.2,9.0 18.0,9.7C16.8,10.4 15.4,9.9 14.7,8.7Z" />
+    <!-- Main Paw Pad -->
+    <path
+        android:fillColor="#4B805A"
+        android:pathData="M7.5,14.8C7.0,12.8 8.9,10.8 11.4,10.6C13.6,10.4 15.3,11.8 15.6,13.6C13.1,14.5 10.8,16.5 9.8,19.1C8.4,18.4 7.8,16.5 7.5,14.8Z" />
+    <!-- Botanical Life Leaf Accent -->
+    <path
+        android:fillColor="#D6B88C"
+        android:pathData="M19.8,11.6C16.3,11.9 12.4,14.4 11.2,19.6C15.5,20.2 19.6,17.2 19.8,11.6ZM13.4,18.2C14.5,16.0 16.3,14.4 18.2,13.5C17.2,16.2 15.4,17.8 13.4,18.2Z" />
+</vector>

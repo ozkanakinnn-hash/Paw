@@ -1,0 +1,45 @@
+# PawLife — Product Roadmap (4 Phases)
+
+PawLife is executed in four strictly bounded delivery phases. **Only Phase 1 is implemented in the current release.**
+
+---
+
+## Phase 1 — Core Architecture, Design & Application Foundation ✅ **COMPLETED**
+- [x] Centralized brand identity (`BrandConfig`), custom vector logo, and custom adaptive launcher icon
+- [x] Material 3 Design System (Light/Dark/System themes, color tokens, bundled Google Fonts)
+- [x] Theme-aware Splash Screen with reactive Room initialization routing
+- [x] 4-step Skippable Onboarding with persistent completion state and language selector
+- [x] Multi-pet profile management (8 species, species-aware fields, auto age & life stage, validation)
+- [x] Zero-permission Photo Picker + secure downscaling/EXIF-stripped local media management
+- [x] 5-tab adaptive navigation shell (`Today`, `Health`, `Calendar`, `Insights`, `Profile`)
+- [x] Settings screen (live 10-language switching + System, Theme, Weight unit, Date/Time formats, Delete All Local Data)
+- [x] Room SQLite schema v1 (`pet_profiles`, `local_media`, `app_settings`, `onboarding_state`) + schema export
+- [x] Automated JVM Unit + Robolectric UI/DB test suite & complete technical documentation
+
+---
+
+## Phase 2 — Daily Care, Health Tracking & Local Notifications ⏳ **PLANNED (Not Implemented)**
+- [ ] Vaccination records, booster schedules, and overdue indicators
+- [ ] Medication & supplement schedules with dosage tracking
+- [ ] Daily care checklists (feeding, water, walks, grooming, litter/habitat care)
+- [ ] Vet visit logs and unified Calendar screen (`CalendarScreen`)
+- [ ] Local reminder notifications (`WorkManager` / `AlarmManager` with permission flow)
+- [ ] Weight history logging & baseline health charts (`InsightsScreen`)
+- [ ] Room `Migration(1, 2)` adding health, medication, care task, and calendar tables
+
+---
+
+## Phase 3 — Digital Pet ID, Documents, Nutrition & Insights ⏳ **PLANNED (Not Implemented)**
+- [ ] Document vault for clinic receipts, lab results, and vaccine cards
+- [ ] Exportable PDF health summary & offline QR digital pet identity card
+- [ ] Nutrition & calorie planner, activity/walk logs, and milestone memories
+- [ ] Expense & pet care budget tracking
+- [ ] Advanced multi-metric visual insights
+
+---
+
+## Phase 4 — Cloud Sync, Family Sharing & Commercial Layer ⏳ **PLANNED (Not Implemented)**
+- [ ] Optional encrypted user accounts & multi-device cloud backup/sync
+- [ ] Family & co-caregiver sharing with role-based permissions
+- [ ] Commercial subscription / pro tier entitlements and restore flows
+- [ ] Dedicated iOS parity delivery (KMP / Flutter port if targeted for App Store)
