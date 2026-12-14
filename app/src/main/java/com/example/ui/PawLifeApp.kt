@@ -1,28 +1,50 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import android.app.Activity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.core.i18n.DashboardText
+import com.example.domain.care.CareKind
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -53,6 +75,10 @@ import com.example.core.i18n.LocalEffectiveLocale
 import com.example.core.i18n.LocalizationRegistry
 import com.example.ui.screens.care.*
 import com.example.ui.screens.life.LifeScreen
+import com.example.ui.screens.cloud.CloudScreen
+import androidx.compose.ui.platform.LocalContext
+import com.example.PawLifeApplication
+import com.example.core.reminders.CareReminders
 import com.example.ui.screens.calendar.CalendarScreen
 import com.example.ui.screens.health.HealthScreen
 import com.example.ui.screens.insights.InsightsScreen
@@ -73,6 +99,7 @@ object PawLifeRoutes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
     const val SETTINGS = "settings"
+    const val CLOUD = "cloud"
     const val LIFE = "life/{petId}/{section}"
     fun life(petId:String,section:String="identity")="life/$petId/$section"
     const val PET_DETAIL = "pet_detail/{petId}"
@@ -89,7 +116,7 @@ enum class MainTab(
     val unselectedIcon: ImageVector
 ) {
     TODAY("nav_tab_today", Icons.Rounded.Home, Icons.Outlined.Home),
-    HEALTH("nav_tab_health", Icons.Rounded.MedicalServices, Icons.Outlined.MedicalServices),
+    HEALTH("nav_tab_health", Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder),
     CALENDAR("nav_tab_calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
     INSIGHTS("nav_tab_insights", Icons.Rounded.Insights, Icons.Outlined.Insights),
     PROFILE("nav_tab_profile", Icons.Rounded.Pets, Icons.Outlined.Pets)
@@ -124,6 +151,23 @@ fun PawLifeApp(
         PawLifeTheme(themeMode = uiState.settings.themeMode) {
             val navController = rememberNavController()
             var selectedTab by rememberSaveable { mutableStateOf(MainTab.TODAY) }
+            var initialCare by rememberSaveable { mutableStateOf(CareKind.VACCINE) }
+            val backStack by navController.currentBackStackEntryAsState()
+            val isMain=backStack?.destination?.route==PawLifeRoutes.MAIN
+            val home=isMain&&selectedTab==MainTab.TODAY
+            val window=(LocalContext.current as? Activity)?.window
+            val lightSurface=MaterialTheme.colorScheme.background.luminance()>.5f
+            // The safe status area on Home is forest green; every other screen follows its theme.
+            SideEffect {
+                window?.let{
+                    WindowCompat.getInsetsController(it,it.decorView).apply {
+                        val lightStatus=!home&&lightSurface
+                        val lightNav=!isMain&&lightSurface
+                        if(isAppearanceLightStatusBars!=lightStatus)isAppearanceLightStatusBars=lightStatus
+                        if(isAppearanceLightNavigationBars!=lightNav)isAppearanceLightNavigationBars=lightNav
+                    }
+                }
+            }
 
             LaunchedEffect(requestedPetId,uiState.launchDestination) {
                 if(requestedPetId!=null && uiState.launchDestination==AppLaunchDestination.Main) {
@@ -190,7 +234,7 @@ fun PawLifeApp(
                     }
                     MainShell(
                         selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it }
+                        onSelectTab = { if(it==MainTab.HEALTH)initialCare=CareKind.VACCINE;selectedTab = it }
                     ) { contentModifier ->
                         when (selectedTab) {
                             MainTab.TODAY -> TodayScreen(
@@ -203,9 +247,15 @@ fun PawLifeApp(
                                 onViewPetDetails = { petId -> navController.navigate(PawLifeRoutes.petDetail(petId)) },
                                 onOpenSettings = { navController.navigate(PawLifeRoutes.SETTINGS) },
                                 modifier = contentModifier,
-                                careContent = if(container.careRepository != null && uiState.activePet != null) { { CareToday(requireNotNull(uiState.activePet),requireNotNull(container.careRepository),uiState.pets,uiState.settings.weightUnit) { selectedTab=MainTab.HEALTH } } } else null
+                                careRepository = container.careRepository,
+                                onOpenCare = { kind -> initialCare=kind;selectedTab=MainTab.HEALTH },
+                                onOpenAllCare = { initialCare=CareKind.VACCINE;selectedTab=MainTab.HEALTH },
+                                onOpenCalendar = { selectedTab=MainTab.CALENDAR },
+                                onOpenDocuments = if(container.lifeRepository!=null && uiState.activePet!=null) {
+                                    { uiState.activePet?.let { navController.navigate(PawLifeRoutes.life(it.id,"documents")) } }
+                                } else null
                             )
-                            MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier) } ?: HealthScreen(modifier = contentModifier)
+                            MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier,initialCare) } ?: HealthScreen(modifier = contentModifier)
                             MainTab.CALENDAR -> container.careRepository?.let { CareCalendar(uiState.activePet,it,contentModifier) } ?: CalendarScreen(modifier = contentModifier)
                             MainTab.INSIGHTS -> container.careRepository?.let { CareInsights(uiState.activePet,it,contentModifier,uiState.settings.weightUnit) } ?: InsightsScreen(modifier = contentModifier)
                             MainTab.PROFILE -> ProfileScreen(
@@ -275,6 +325,15 @@ fun PawLifeApp(
                     )
                 }
 
+                composable(PawLifeRoutes.CLOUD) {
+                    val backup=container.petBackup
+                    val cloud=container.pawCloud
+                    val context=LocalContext.current.applicationContext
+                    if(backup!=null&&cloud!=null) CloudScreen(uiState.pets,backup,cloud,{navController.popBackStack()}) { id ->
+                        appViewModel.setActivePet(id)
+                        (context as? PawLifeApplication)?.let { CareReminders.refresh(it,it.container.careDatabase) }
+                    }
+                }
                 composable(PawLifeRoutes.SETTINGS) {
                     SettingsScreen(
                         settings = uiState.settings,
@@ -284,6 +343,7 @@ fun PawLifeApp(
                         onUpdateWeightUnit = appViewModel::updateWeightUnit,
                         onUpdateDateFormat = appViewModel::updateDateFormat,
                         onUpdateTimeFormat = appViewModel::updateTimeFormat,
+                        onOpenCloud = if(container.petBackup!=null) { { navController.navigate(PawLifeRoutes.CLOUD) } } else null,
                         onDeleteAllData = {
                             appViewModel.deleteAllLocalData {
                                 selectedTab = MainTab.TODAY
@@ -303,8 +363,12 @@ private fun MainShell(
     content: @Composable (Modifier) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val dashboardText=DashboardText.forLocale(LocalEffectiveLocale.current)
+    val bar=Color(0xFF123826)
+    val selectedGreen=Color(0xFF397B34)
+    val lightText=Color(0xFFF4FAF3)
     fun labelFor(tab: MainTab): String = when (tab) {
-        MainTab.TODAY -> strings.navToday
+        MainTab.TODAY -> dashboardText.home
         MainTab.HEALTH -> strings.navHealth
         MainTab.CALENDAR -> strings.navCalendar
         MainTab.INSIGHTS -> strings.navInsights
@@ -315,7 +379,7 @@ private fun MainShell(
         val useNavigationRail = maxWidth >= 600.dp
         if (useNavigationRail) {
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = if(selectedTab==MainTab.TODAY)bar else MaterialTheme.colorScheme.background,
                 contentWindowInsets = WindowInsets.safeDrawing
             ) { innerPadding ->
                 Row(
@@ -324,7 +388,7 @@ private fun MainShell(
                         .padding(innerPadding)
                 ) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = bar
                     ) {
                         MainTab.entries.forEach { tab ->
                             val selected = selectedTab == tab
@@ -344,48 +408,47 @@ private fun MainShell(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 },
+                                colors = NavigationRailItemDefaults.colors(indicatorColor=selectedGreen,selectedIconColor=lightText,selectedTextColor=lightText,unselectedIconColor=lightText,unselectedTextColor=lightText),
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }
                     }
-                    content(Modifier.weight(1f))
+                    content(Modifier.weight(1f).background(MaterialTheme.colorScheme.background))
                 }
             }
         } else {
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = if(selectedTab==MainTab.TODAY)bar else MaterialTheme.colorScheme.background,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        windowInsets = WindowInsets.navigationBars
-                    ) {
-                        MainTab.entries.forEach { tab ->
-                            val selected = selectedTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { onSelectTab(tab) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = labelFor(tab)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = labelFor(tab),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                modifier = Modifier.testTag(tab.testTag)
-                            )
+                    Box(Modifier.fillMaxWidth().background(bar).navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp)){
+                        Surface(
+                            color=bar,shape=RoundedCornerShape(24.dp),
+                            border=BorderStroke(1.dp,lightText.copy(alpha=.30f))
+                        ){
+                            Row(Modifier.fillMaxWidth().padding(4.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                                MainTab.entries.forEach{tab->
+                                    val selected=selectedTab==tab
+                                    Column(
+                                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                                            .background(if(selected)selectedGreen else Color.Transparent)
+                                            .selectable(selected=selected,onClick={onSelectTab(tab)},role=Role.Tab)
+                                            .heightIn(min=65.dp).padding(horizontal=2.dp,vertical=7.dp).testTag(tab.testTag),
+                                        horizontalAlignment=Alignment.CenterHorizontally,
+                                        verticalArrangement=Arrangement.Center
+                                    ){
+                                        Icon(if(selected)tab.selectedIcon else tab.unselectedIcon,null,
+                                            tint=lightText,modifier=Modifier.size(26.dp))
+                                        Text(labelFor(tab),style=MaterialTheme.typography.labelSmall,
+                                            color=lightText,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             ) { innerPadding ->
-                content(Modifier.padding(innerPadding))
+                content(Modifier.padding(innerPadding).background(MaterialTheme.colorScheme.background))
             }
         }
     }

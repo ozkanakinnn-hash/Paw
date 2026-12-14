@@ -1,3 +1,9 @@
+# Phase 4 Android review — 2026-12-14
+
+- Approved forest/sage theme, photo-focused Home, compact care and Health tiles.
+- Encrypted per-pet local backup and explicit restore. Optional cloud snapshots, family permissions, Play Billing and server verification.
+- Source-only review: live backend, release signing, Android device checks and Play product setup pending.
+
 # Changelog
 
 ## [1.0.0] — Phase 1: Core Architecture, Design & Application Foundation
@@ -34,3 +40,11 @@
 
 ## Phase 3 Android review
 - Added digital identity, QR and PDF export, local document vault, currency ledger, nutrition goals, milestone notes, advanced insights and Room schema 3 migration.
+
+## Android 1.0.1 — Approved photographic dashboard refresh
+- Original locally bundled forest pet banner and sunset footer; existing logo retained, only material line icons (no emoji).
+- Compact pet card with actual age/weight, optional sex/life stage, upcoming vaccine/medication/vet dates and real pet-photo selection.
+- Direct quick links to care modules, document vault and calendar; adaptive two-column layout for narrow screens/large font.
+- Actual daily care completion ring and task actions; retains multi-pet overview without sample data.
+- Dark green navigation across all five tabs and compact shared typography, color and card system. Contrast-aware system bars.
+- No Room schema, cloud subscription or existing stored profile changes. Android test/build review pending.

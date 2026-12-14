@@ -4,6 +4,8 @@ import android.content.Context
 import com.example.data.local.db.PawLifeDatabase
 import com.example.data.care.CareRepository
 import com.example.data.life.LifeRepository
+import com.example.core.cloud.PetBackup
+import com.example.core.cloud.PawCloud
 import com.example.core.reminders.CareReminders
 import com.example.data.local.media.SafeMediaStorage
 import com.example.data.repository.LocalMediaRepository
@@ -19,6 +21,8 @@ interface AppContainer {
     val mediaRepository: MediaRepository
     val careRepository: CareRepository? get() = null
     val lifeRepository: LifeRepository? get() = null
+    val petBackup: PetBackup? get() = null
+    val pawCloud: PawCloud? get() = null
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -26,6 +30,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     val careDatabase: PawLifeDatabase by lazy { PawLifeDatabase.create(appContext) }
     private val safeMediaStorage: SafeMediaStorage by lazy { SafeMediaStorage(appContext) }
 
+    override val petBackup: PetBackup by lazy { PetBackup(appContext,careDatabase) }
+    override val pawCloud: PawCloud by lazy { PawCloud() }
     override val lifeRepository: LifeRepository by lazy { LifeRepository(careDatabase) }
     override val careRepository: CareRepository by lazy { CareRepository(careDatabase,mediaRepository) { CareReminders.refresh(appContext,careDatabase) } }
 

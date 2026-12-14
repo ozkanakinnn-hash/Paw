@@ -9,7 +9,7 @@ import com.example.R
  */
 object BrandConfig {
     const val brandName: String = "PawLife"
-    const val appVersionName: String = "1.0.0"
-    const val appPhaseLabel: String = "Phase 1"
+    const val appVersionName: String = "1.0.1"
+    const val appPhaseLabel: String = "Phase 4"
     @DrawableRes val logoRes: Int = R.drawable.ic_pawlife_logo
 }

@@ -1,0 +1,8 @@
+# Phase 4 review delivery
+- Native Android; package identity preserved, versionCode 4. iOS not in scope.
+- Theme: approved forest green, sage, cream and sand; dark colors, real pet avatar, reorganized dashboard, health tiles, flat rounded cards and selected navigation.
+- Offline backup: SAF export/import, AES-256-GCM, PBKDF2-HMAC-SHA256 600k iterations, randomized salt/nonce; user-held minimum 12-character password. One pet per archive, <=8 MiB plaintext (large document collections need separate exports), no account data, active walks or device preferences. Explicit replacement, not automatic conflict merging.
+- Optional cloud: encrypted snapshots uploaded/downloaded on demand; server-side RLS, owner/viewer/editor permissions and optimistic revision checking. Users share password out of band. Revocation cannot erase copies already downloaded. Editors need their own verified subscription to publish. No background sync, automatic merge, remote care alerts or remote wipe.
+- Play Billing: product pawlife_pro, real price/period, purchase status and restore; server validates package, product, purchase state, expiry and hashed account. 24-hour entitlement leases; no fake purchase status. No actual products or backend configured. Account deletion UI and server function included; subscriptions separate from cloud accounts.
+- All core features remain offline and free to access without a cloud account; no paid infrastructure created, no other project changed. The default build disables cloud until explicitly configured.
+- Verification: static checks pass. CI Android build/test/lint and physical device tests remain separate. See acceptance checklist.

@@ -55,6 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.brand.BrandConfig
 import com.example.core.i18n.LocalAppStrings
+import com.example.core.i18n.CloudText
+import com.example.core.i18n.LocalEffectiveLocale
 import com.example.core.i18n.LocalizationRegistry
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppSettings
@@ -77,7 +79,8 @@ fun SettingsScreen(
     onUpdateDateFormat: (DateFormatPreference) -> Unit,
     onUpdateTimeFormat: (TimeFormatPreference) -> Unit,
     onDeleteAllData: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenCloud: (() -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -127,6 +130,13 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(PawLifeTokens.SpaceMD),
                 verticalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceMD)
             ) {
+                if(onOpenCloud!=null) item {
+                    Card(modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)) {
+                        TextButton(onClick=onOpenCloud,modifier=Modifier.fillMaxWidth().padding(8.dp)) {
+                            Text(CloudText.forLocale(LocalEffectiveLocale.current).getValue("title"),style=MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
                 // Section: General (Language & Theme)
                 item {
                     SettingsSectionCard(title = strings.settingsSectionGeneral) {

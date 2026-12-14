@@ -27,3 +27,6 @@
 - Health subcategories use a common entry/plan editor. Dedicated missed-dose UI, module toggles, and broader analysis filters remain follow-up work.
 - Month/day calendar and basic recorded-data analysis exist; full notification settings are still pending.
 - Room schema v2 is retained directly from the successful real CI build.
+
+## Phase 4 release blockers
+Dedicated Supabase project, email configuration and Play Console product/service credentials are not provisioned. Cloud snapshots are explicit, not continuous sync; native accounts are session-only. Revocation cannot erase downloaded copies. No live RLS, payment or physical device results yet. Subscription status is refreshed on restore, with a maximum 24-hour server lease. No signed release has been produced.
