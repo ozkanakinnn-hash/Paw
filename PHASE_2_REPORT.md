@@ -25,8 +25,9 @@ registry retained.
 Actual SQLite structural tests, translation key counts and XML parsing passed.
 The local executor has no Android SDK and cannot download Gradle. GitHub Actions
 compiled and assembled debug APKs for commits 9075f6d and afc67f0. The JVM suite
-failed during Robolectric SDK 36 initialization under JDK 17. JDK 21 runs are pending;
-final APK, lint, generated schema retention and on-device checks are not verified.
+failed during Robolectric SDK 36 initialization under JDK 17. JDK 21 run 49368622189 (5cbd84a) passed APK assembly, lint and all 25 JVM tests.
+The Room-generated schema v2 is retained from that build artifact. The newest
+low-stock/Compose CRUD revision is undergoing CI. On-device checks remain pending.
 Do not merge to the release branch before Android CI passes.
 
 ## Remaining scope

@@ -50,4 +50,4 @@
   No Android SDK or cached Gradle installation is present in the development executor.
   Local assemble, lint and generated schema extraction were unavailable.
 
-CI commits 9075f6d and afc67f0: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. JDK 21 validation runs: 49368622189 and 49368922105; pending at this report revision.
+CI commits 9075f6d and afc67f0: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. JDK 21 run [49368622189](https://github.com/ozkanakinnn-hash/Paw/actions/runs/49368622189) (5cbd84a): assembleDebug, testDebugUnitTest and lintDebug all passed. The downloaded test report confirms 25 tests, 0 failures, 0 skipped. Generated Room schema 2 extracted from the actual artifact and committed. Run 49368922105 checks the additional low-stock change and new Compose CRUD test.
