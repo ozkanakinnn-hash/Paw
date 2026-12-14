@@ -18,10 +18,15 @@ jobs:
           java-version: '17'
       - name: Static checks
         run: python3 tools/check_phase2.py
-      - uses: android-actions/setup-android@v3
       - name: Install SDK
-        run: sdkmanager "platforms;android-36.1"
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36.1"
       - name: Build and test
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
       - name: Save diagnostics
         if: always()
