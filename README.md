@@ -115,3 +115,6 @@ No user accounts, remote analytics, paid APIs or network permission are introduc
 Run `python3 tools/check_phase2.py` for offline structural checks, then
 `bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
 in an Android SDK environment. See PHASE_2_REPORT.md for limitations.
+
+## Phase 3 Android preview
+Open any pet profile → **Pet life**. The new workspace contains an offline digital identity and QR image export, PDF health summary, private document vault (PDF/JPEG/PNG), currency-specific expense tracking and monthly budgets, user-defined calorie goals and intake logs, milestone notes, and multi-metric insights. No account, remote sync, or paid API. See PHASE_3_REPORT.md.

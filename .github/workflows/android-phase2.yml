@@ -16,7 +16,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Static checks
-        run: python3 tools/check_phase2.py
+        run: python3 tools/check_phase2.py && python3 tools/check_phase3.py
       - name: Install SDK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk

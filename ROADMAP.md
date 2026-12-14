@@ -1,6 +1,6 @@
 # PawLife — Product Roadmap (4 Phases)
 
-PawLife is executed in four strictly bounded delivery phases. **Phase 1 is the last verified release. Phase 2 implementation is on a review branch pending Android build and device tests.**
+PawLife is executed in four strictly bounded delivery phases. **Phase 2 Android CI passed on 590bdef; physical device validation remains pending. Phase 3 is under development on a separate review branch.**
 
 ---
 
@@ -29,7 +29,7 @@ PawLife is executed in four strictly bounded delivery phases. **Phase 1 is the l
 
 ---
 
-## Phase 3 — Digital Pet ID, Documents, Shared Care & Insights ⏳ **PLANNED (Not Implemented)**
+## Phase 3 — Digital Pet ID, Documents, Shared Care & Insights 🔧 **IMPLEMENTED CORE — CI AND DEVICE REVIEW PENDING**
 - [ ] Document vault for clinic receipts, lab results, and vaccine cards
 - [ ] Exportable PDF health summary & offline QR digital pet identity card
 - [ ] Nutrition & calorie planner, activity/walk logs, and milestone memories
