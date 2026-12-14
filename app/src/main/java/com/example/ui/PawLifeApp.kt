@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,29 +19,31 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.core.i18n.DashboardText
 import com.example.domain.care.CareKind
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -423,21 +424,22 @@ private fun MainShell(
                             color=bar,shape=RoundedCornerShape(24.dp),
                             border=BorderStroke(1.dp,lightText.copy(alpha=.30f))
                         ){
-                            NavigationBar(containerColor=bar, tonalElevation=0.dp,
-                                windowInsets=WindowInsets(0,0,0,0),
-                                modifier=Modifier.heightIn(min=66.dp).padding(horizontal=3.dp)){
+                            Row(Modifier.fillMaxWidth().padding(4.dp),horizontalArrangement=Arrangement.spacedBy(3.dp)){
                                 MainTab.entries.forEach{tab->
                                     val selected=selectedTab==tab
-                                    NavigationBarItem(
-                                        selected=selected,
-                                        onClick={onSelectTab(tab)},
-                                        icon={Icon(if(selected)tab.selectedIcon else tab.unselectedIcon,labelFor(tab))},
-                                        label={Text(labelFor(tab),style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)},
-                                        colors=NavigationBarItemDefaults.colors(
-                                            indicatorColor=selectedGreen,selectedIconColor=Color.White,selectedTextColor=Color.White,
-                                            unselectedIconColor=lightText,unselectedTextColor=lightText),
-                                        modifier=Modifier.testTag(tab.testTag)
-                                    )
+                                    Column(
+                                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                                            .background(if(selected)selectedGreen else Color.Transparent)
+                                            .selectable(selected=selected,onClick={onSelectTab(tab)},role=Role.Tab)
+                                            .heightIn(min=65.dp).padding(horizontal=2.dp,vertical=7.dp).testTag(tab.testTag),
+                                        horizontalAlignment=Alignment.CenterHorizontally,
+                                        verticalArrangement=Arrangement.Center
+                                    ){
+                                        Icon(if(selected)tab.selectedIcon else tab.unselectedIcon,null,
+                                            tint=lightText,modifier=Modifier.size(26.dp))
+                                        Text(labelFor(tab),style=MaterialTheme.typography.labelSmall,
+                                            color=lightText,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+                                    }
                                 }
                             }
                         }

@@ -230,9 +230,12 @@ private fun ActivePetHeroCard(pet:PetProfile,hasMultiplePets:Boolean,settings:Ap
                         color=MaterialTheme.colorScheme.primaryContainer){
                         Box(contentAlignment=Alignment.Center){Icon(Icons.Outlined.Pets,strings.editProfile,tint=MaterialTheme.colorScheme.primary,modifier=Modifier.size(41.dp))}
                     }
-                    Surface(onClick=onEdit,modifier=Modifier.align(Alignment.BottomEnd).size(48.dp).testTag("active_pet_photo_edit"),
-                        shape=CircleShape,color=MaterialTheme.colorScheme.primary){
-                        Box(contentAlignment=Alignment.Center){Icon(Icons.Outlined.PhotoCamera,strings.editProfile,tint=MaterialTheme.colorScheme.onPrimary,modifier=Modifier.size(20.dp))}
+                    Box(Modifier.align(Alignment.BottomEnd).size(48.dp).testTag("active_pet_photo_edit").clickable(onClick=onEdit),
+                        contentAlignment=Alignment.BottomEnd){
+                        Surface(shape=CircleShape,color=MaterialTheme.colorScheme.primary,modifier=Modifier.size(28.dp),
+                            border=androidx.compose.foundation.BorderStroke(2.dp,MaterialTheme.colorScheme.surface)){
+                            Box(contentAlignment=Alignment.Center){Icon(Icons.Outlined.PhotoCamera,strings.editProfile,tint=MaterialTheme.colorScheme.onPrimary,modifier=Modifier.size(16.dp))}
+                        }
                     }
                 }
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
