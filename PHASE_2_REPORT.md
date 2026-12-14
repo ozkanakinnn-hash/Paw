@@ -10,7 +10,7 @@ registry retained.
   walk sessions, walk points; indexed foreign keys and unique plan/day slot.
 - Unified record editor for vaccine, medication, vet, parasite, health, symptoms,
   food, water, weight, grooming, walk, play, sleep, stock and custom care.
-- Daily/weekly/monthly/one-off recurrence, optional end date, completion/skip/undo;
+- Daily/weekly/monthly/custom-day/one-off recurrence, optional end date, completion/skip/undo;
   plan archive preserves history. Each scheduled time uses a separate plan.
 - Per-pet daily summary, month/day calendar, historical entries and basic insights.
 - Food inventory derived from records; mixed units are separate, no invented consumption.
@@ -28,7 +28,6 @@ so compilation, lint, Room-generated schema 2, APK, device and new JVM tests are
 Do not merge to the release branch before Android CI passes.
 
 ## Remaining scope
-Dedicated clinical forms with attachments, detailed medication metadata/intervals,
-refined stock alerts, multiple-pet overview, richer insights, settings/permissions and
+Photo attachments, refined stock alerts, further schedule options, richer insights, settings and
 manual device tests must be completed to satisfy all original Phase 2 requirements.
 Phase 3/4 are intentionally not implemented. See KNOWN_ISSUES.md.

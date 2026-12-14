@@ -19,6 +19,10 @@ class CareScheduleTest {
         val p=plan(RepeatRule.WEEKLY).copy(endDay=jan31+7)
         assertEquals(2,CareSchedule.between(listOf(p),jan31,jan31+21,utc).size)
     }
+    @Test fun customDayInterval() {
+        val p=plan(RepeatRule.INTERVAL).copy(intervalDays=3)
+        assertEquals(3,CareSchedule.between(listOf(p),jan31,jan31+6,utc).size)
+    }
     @Test fun editTimeDoesNotDuplicateDose() {
         val p=plan(RepeatRule.DAILY)
         assertEquals(CareSchedule.occurrence(p,jan31,utc)!!.key,CareSchedule.occurrence(p.copy(minute=600),jan31,utc)!!.key)

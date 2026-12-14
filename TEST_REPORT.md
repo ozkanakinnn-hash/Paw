@@ -42,9 +42,9 @@
 
 - Offline SQLite migration (v1 schema fixture), existing profile retention, unique
   occurrence slots, cross-pet isolation, cascade deletion: PASS.
-- Localization structure: all 10 languages contain 63 new keys; PASS.
+- Localization structure: all 10 languages contain 73 new keys; PASS.
 - Manifest and backup rule XML parse: PASS.
-- Added 6 domain/translation tests and 2 Room/Robolectric tests. These are
+- Added 7 domain/translation tests and 2 Room/Robolectric tests. These are
   **not executed**. Historical Phase 1 results above are not a Phase 2 pass.
 - Gradle wrapper attempted: download failed with `java.net.SocketException: Network is unreachable`.
   No Android SDK or cached Gradle installation is present in the development executor.

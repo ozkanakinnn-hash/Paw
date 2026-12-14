@@ -38,6 +38,7 @@ import kotlin.math.cos
     val current=sessions.firstOrNull{it.state!="FINISHED"}
     var error by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     var action by remember { mutableStateOf("start") }
     var target by remember { mutableStateOf<String?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -57,6 +58,11 @@ import kotlin.math.cos
         if(ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED ||
            ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) service(a,id)
         else launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+    pendingDelete?.let { id ->
+        AlertDialog(onDismissRequest={pendingDelete=null},title={Text(text["confirm"])},
+            confirmButton={TextButton(onClick={scope.launch{dao.delete(id,pet.id);selected=null;pendingDelete=null}}){Text(text["delete"])}},
+            dismissButton={TextButton(onClick={pendingDelete=null}){Text(text["cancel"])}})
     }
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -79,7 +85,7 @@ import kotlin.math.cos
                     Text("${s.durationMillis/60000} min · ${NumberFormat.getNumberInstance(locale).apply{maximumFractionDigits=2}.format(s.distanceMeters/1000)} km")
                     TextButton(onClick={selected=if(selected==s.id)null else s.id}){Text(text["history"])}
                 }
-                if(selected==s.id){ RoutePreview(s.id);TextButton(onClick={scope.launch{dao.delete(s.id,pet.id);selected=null}}){Text(text["delete"])} }
+                if(selected==s.id){ RoutePreview(s.id);TextButton(onClick={pendingDelete=s.id}){Text(text["delete"])} }
             }
             if(error)Text(text["error"],color=MaterialTheme.colorScheme.error)
         }

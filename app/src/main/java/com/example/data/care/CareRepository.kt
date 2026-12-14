@@ -23,6 +23,7 @@ class CareRepository(private val db: PawLifeDatabase, private val onChanged: () 
     suspend fun record(entry: CareEntry): Boolean {
         require(entry.title.isNotBlank() && entry.title.length <= 120 && entry.notes.length <= 2000 && entry.unit.length <= 30)
         require(entry.amount == null || entry.amount.isFinite() && entry.amount > 0 && entry.unit.isNotBlank())
+        require(entry.details.size <= 12 && entry.details.values.all { it.length <= 300 })
         require((entry.planId == null) == (entry.slot == null))
         val saved = db.withTransaction {
             val old = dao.entry(entry.id)
@@ -49,7 +50,7 @@ class CareRepository(private val db: PawLifeDatabase, private val onChanged: () 
     suspend fun complete(o: CareOccurrence, status: CareStatus): Boolean = record(CareEntry(
         petId=o.plan.petId, kind=o.plan.kind, title=o.plan.title, amount=o.plan.amount,
         unit=o.plan.unit, notes=o.plan.notes, time=System.currentTimeMillis(), planId=o.plan.id,
-        slot=o.key,status=status))
+        slot=o.key,status=status,details=o.plan.details))
     suspend fun archive(plan: CarePlan) { dao.archive(plan.id,plan.petId); onChanged() }
     suspend fun delete(entry: CareEntry) {
         db.withTransaction {

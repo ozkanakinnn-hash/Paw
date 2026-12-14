@@ -3,6 +3,10 @@ package com.example.data.care
 import androidx.room.*
 import com.example.data.local.entity.PetProfileEntity
 import com.example.domain.care.*
+import org.json.JSONObject
+
+private fun decodeDetails(value: String): Map<String,String> = JSONObject(value).let { json -> json.keys().asSequence().associateWith { json.optString(it) } }
+private fun encodeDetails(value: Map<String,String>): String = JSONObject(value).toString()
 
 @Entity(tableName = "care_plans", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
     parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)],
@@ -10,10 +14,11 @@ import com.example.domain.care.*
 data class CarePlanEntity(
     @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
     val amount: Double?, val unit: String, val notes: String, val startDay: Long, val minute: Int,
-    val repeatRule: String, val endDay: Long?, val reminder: Boolean, val archived: Boolean
+    val repeatRule: String, val endDay: Long?, val reminder: Boolean, val archived: Boolean,
+    val intervalDays: Int, val details: String
 ) {
-    fun domain() = CarePlan(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,startDay,minute,RepeatRule.valueOf(repeatRule),endDay,reminder,archived)
-    companion object { fun from(p: CarePlan) = CarePlanEntity(p.id,p.petId,p.kind.name,p.title,p.amount,p.unit,p.notes,p.startDay,p.minute,p.repeat.name,p.endDay,p.reminder,p.archived) }
+    fun domain() = CarePlan(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,startDay,minute,RepeatRule.valueOf(repeatRule),endDay,reminder,archived,intervalDays,decodeDetails(details))
+    companion object { fun from(p: CarePlan) = CarePlanEntity(p.id,p.petId,p.kind.name,p.title,p.amount,p.unit,p.notes,p.startDay,p.minute,p.repeat.name,p.endDay,p.reminder,p.archived,p.intervalDays,encodeDetails(p.details)) }
 }
 @Entity(tableName = "care_entries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
     parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)],
@@ -21,10 +26,10 @@ data class CarePlanEntity(
 data class CareEntryEntity(
     @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
     val amount: Double?, val unit: String, val notes: String, val time: Long,
-    val planId: String?, val slot: String?, val status: String
+    val planId: String?, val slot: String?, val status: String, val details: String
 ) {
-    fun domain() = CareEntry(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,time,planId,slot,CareStatus.valueOf(status))
-    companion object { fun from(e: CareEntry) = CareEntryEntity(e.id,e.petId,e.kind.name,e.title,e.amount,e.unit,e.notes,e.time,e.planId,e.slot,e.status.name) }
+    fun domain() = CareEntry(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,time,planId,slot,CareStatus.valueOf(status),decodeDetails(details))
+    companion object { fun from(e: CareEntry) = CareEntryEntity(e.id,e.petId,e.kind.name,e.title,e.amount,e.unit,e.notes,e.time,e.planId,e.slot,e.status.name,encodeDetails(e.details)) }
 }
 @Entity(tableName = "care_deliveries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
     parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)], indices = [Index("petId")])

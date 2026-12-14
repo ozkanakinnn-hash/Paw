@@ -200,11 +200,11 @@ fun PawLifeApp(
                                 onViewPetDetails = { petId -> navController.navigate(PawLifeRoutes.petDetail(petId)) },
                                 onOpenSettings = { navController.navigate(PawLifeRoutes.SETTINGS) },
                                 modifier = contentModifier,
-                                careContent = if(container.careRepository != null && uiState.activePet != null) { { CareToday(requireNotNull(uiState.activePet),requireNotNull(container.careRepository)) { selectedTab=MainTab.HEALTH } } } else null
+                                careContent = if(container.careRepository != null && uiState.activePet != null) { { CareToday(requireNotNull(uiState.activePet),requireNotNull(container.careRepository),uiState.pets,uiState.settings.weightUnit) { selectedTab=MainTab.HEALTH } } } else null
                             )
                             MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier) } ?: HealthScreen(modifier = contentModifier)
                             MainTab.CALENDAR -> container.careRepository?.let { CareCalendar(uiState.activePet,it,contentModifier) } ?: CalendarScreen(modifier = contentModifier)
-                            MainTab.INSIGHTS -> container.careRepository?.let { CareInsights(uiState.activePet,it,contentModifier) } ?: InsightsScreen(modifier = contentModifier)
+                            MainTab.INSIGHTS -> container.careRepository?.let { CareInsights(uiState.activePet,it,contentModifier,uiState.settings.weightUnit) } ?: InsightsScreen(modifier = contentModifier)
                             MainTab.PROFILE -> ProfileScreen(
                                 pets = uiState.pets,
                                 activePetId = uiState.activePet?.id,

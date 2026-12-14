@@ -29,6 +29,8 @@ import com.example.data.care.CareRepository
 import com.example.domain.care.*
 import com.example.domain.model.PetProfile
 import com.example.domain.model.PetSpecies
+import com.example.domain.model.WeightUnit
+import com.example.domain.util.PetMetricsCalculator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.*
@@ -103,6 +105,7 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
                     Text(p.title,fontWeight=FontWeight.SemiBold)
                     Text("${dateLabel(p.startDay,locale)} · ${timeLabel(p.minute,locale)} · ${text[p.repeat.name.lowercase()]}")
                     p.amount?.let { Text("${number(it,locale)} ${p.unit}") }
+                    p.details.forEach { (k,v)->if(v.isNotBlank())Text("${text[k]}: $v") }
                     if(p.notes.isNotBlank()) Text(p.notes)
                     Row { TextButton(onClick={editPlan=p}) { Text(text["edit"]) }; TextButton(onClick={pendingArchive=p}) { Text(text["delete"]) } }
                 } }
@@ -116,6 +119,7 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
                 Text(e.title,fontWeight=FontWeight.SemiBold)
                 Text(instantLabel(e.time,locale),style=MaterialTheme.typography.bodySmall)
                 e.amount?.let { Text("${number(it,locale)} ${e.unit}") }
+                e.details.forEach { (k,v)->if(v.isNotBlank())Text("${text[k]}: $v") }
                 if(e.notes.isNotBlank()) Text(e.notes)
                 Text(text[if(e.status==CareStatus.DONE)"done" else "skip"],color=MaterialTheme.colorScheme.primary)
                 Row { TextButton(onClick={editEntry=e}) { Text(text["edit"]) }; TextButton(onClick={pendingDelete=e}) { Text(text["delete"]) } }
@@ -151,6 +155,17 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
     var end by remember { mutableStateOf(plan?.endDay) }
     var reminder by remember { mutableStateOf(plan?.reminder ?: false) }
     var invalid by remember { mutableStateOf(false) }
+    var interval by remember { mutableStateOf((plan?.intervalDays?:1).toString()) }
+    var details by remember { mutableStateOf(plan?.details ?: entry?.details ?: emptyMap()) }
+    val detailFields=when(kind){
+        CareKind.VACCINE,CareKind.PARASITE -> listOf("provider","reference","method")
+        CareKind.MEDICATION -> listOf("provider","method","reference")
+        CareKind.VET -> listOf("provider","contact","address","reason")
+        CareKind.HEALTH -> listOf("provider","reason")
+        CareKind.SYMPTOM -> listOf("severity","reason")
+        CareKind.WATER,CareKind.WEIGHT,CareKind.WALK,CareKind.PLAY -> listOf("goal")
+        else -> emptyList()
+    }
     var status by remember { mutableStateOf(entry?.status ?: CareStatus.DONE) }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if(granted) { val app=context.applicationContext as? PawLifeApplication; if(app!=null) CareReminders.refresh(app,app.container.careDatabase) } }
     fun pickDate(initial:Long,change:(Long)->Unit) {
@@ -166,6 +181,9 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { listOf("kg","lb").forEach { u->FilterChip(selected=unit==u,onClick={unit=u},label={Text(u)}) } }
                 } else OutlinedTextField(unit,{unit=it},label={Text(text["unit"])},singleLine=true,modifier=Modifier.fillMaxWidth())
             }
+            detailFields.forEach { field ->
+                OutlinedTextField(details[field].orEmpty(),{details=details+(field to it)},label={Text(text[field])},modifier=Modifier.fillMaxWidth())
+            }
             OutlinedTextField(notes,{notes=it},label={Text(text["notes"])},modifier=Modifier.fillMaxWidth())
             OutlinedButton(onClick={pickDate(day){day=it}}){Text("${text["date"]}: ${dateLabel(day,locale)}")}
             OutlinedButton(onClick={TimePickerDialog(context,{_,h,m->minute=h*60+m},minute/60,minute%60,true).show()}){Text("${text["time"]}: ${timeLabel(minute,locale)}")}
@@ -174,6 +192,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     RepeatRule.entries.forEach { r->FilterChip(selected=repeat==r,onClick={repeat=r},label={Text(text[r.name.lowercase()])}) }
                 }
+                if(repeat==RepeatRule.INTERVAL) OutlinedTextField(interval,{interval=it},label={Text(text["intervalDays"])},singleLine=true)
                 if(repeat!=RepeatRule.ONCE) {
                     OutlinedButton(onClick={pickDate(end?:day){end=it}}){Text(end?.let{dateLabel(it,locale)}?:text["end"])}
                     if(end!=null) TextButton(onClick={end=null}){Text(text["undo"])}
@@ -192,16 +211,27 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         }
     },confirmButton={TextButton(onClick={
         val a=parseAmount(amount)
-        if(title.isBlank()||title.length>120||notes.length>2000||unit.length>30||(amount.isNotBlank() && (a==null||unit.isBlank())) ||
+        if(details.values.any{it.length>300} || (repeat==RepeatRule.INTERVAL && (interval.toIntOrNull()?:0) !in 1..365) || title.isBlank()||title.length>120||notes.length>2000||unit.length>30||(amount.isNotBlank() && (a==null||unit.isBlank())) ||
             (kind in listOf(CareKind.STOCK,CareKind.WEIGHT) && a==null) || (repeat!=RepeatRule.ONCE && end!=null && end!!<day)) {invalid=true;return@TextButton}
         val value=if(kind==CareKind.WEIGHT && unit=="lb") a?.div(2.2046226218) else a
         val canonicalUnit=if(kind==CareKind.WEIGHT) "kg" else if(value==null) "" else unit.trim()
-        if(plan!=null) onPlan(plan.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),startDay=day,minute=minute, repeat=repeat,endDay=if(repeat==RepeatRule.ONCE)null else end,reminder=reminder))
-        else if(entry!=null) onEntry(entry.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),time=LocalDate.ofEpochDay(day).atTime(minute/60,minute%60).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),status=status))
+        if(plan!=null) onPlan(plan.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),startDay=day,minute=minute, repeat=repeat,endDay=if(repeat==RepeatRule.ONCE)null else end,reminder=reminder,intervalDays=if(repeat==RepeatRule.INTERVAL)interval.toIntOrNull()?:1 else 1,details=details.filterValues{it.isNotBlank()}))
+        else if(entry!=null) onEntry(entry.copy(title=title.trim(),amount=value,unit=canonicalUnit,notes=notes.trim(),time=LocalDate.ofEpochDay(day).atTime(minute/60,minute%60).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),status=status,details=details.filterValues{it.isNotBlank()}))
     }){Text(text["save"])}},dismissButton={TextButton(onClick=onDismiss){Text(text["cancel"])}})
 }
 
-@Composable fun CareToday(pet:PetProfile,repo:CareRepository,onOpen:()->Unit) {
+@Composable fun CareToday(pet:PetProfile,repo:CareRepository,pets:List<PetProfile> = listOf(pet),weightUnit:WeightUnit=WeightUnit.KG,onOpen:()->Unit) {
+    val text=careText()
+    var all by remember { mutableStateOf(false) }
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+        if(pets.size>1) FilterChip(all,{all=!all},{Text(text["all"])})
+        (if(all)pets else listOf(pet)).forEach { selected->
+            if(all)Text(selected.name,style=MaterialTheme.typography.titleMedium)
+            PetCareToday(selected,repo,weightUnit,onOpen)
+        }
+    }
+}
+@Composable private fun PetCareToday(pet:PetProfile,repo:CareRepository,weightUnit:WeightUnit,onOpen:()->Unit) {
     key(pet.id) {
         val plans by repo.plans(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
         val entries by repo.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
@@ -220,7 +250,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
             OccurrenceList(today,entries,repo)
             val upcoming=CareSchedule.between(plans,day+1,day+14).take(3)
             val lastWeight=entries.firstOrNull{it.kind==CareKind.WEIGHT && it.status==CareStatus.DONE && it.amount!=null}
-            if(lastWeight!=null) Text("${text.kind(CareKind.WEIGHT)}: ${number(lastWeight.amount!!,LocalEffectiveLocale.current)} kg")
+            if(lastWeight!=null) Text("${text.kind(CareKind.WEIGHT)}: ${PetMetricsCalculator.formatWeight(lastWeight.amount,weightUnit)}")
             Text(text["upcoming"],style=MaterialTheme.typography.titleMedium)
             if(upcoming.isEmpty()) Text(text["empty"])
             upcoming.forEach { o->Text("${o.plan.title} · ${dateLabel(o.day,LocalEffectiveLocale.current)}") }
@@ -252,6 +282,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
     }
     if(error) Text(text["error"],color=MaterialTheme.colorScheme.error)
 }
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun CareCalendar(pet:PetProfile?, repo:CareRepository, modifier:Modifier=Modifier) {
     if(pet==null){EmptyPet(modifier);return}
     key(pet.id) {
@@ -260,6 +291,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         val locale=LocalEffectiveLocale.current
         val text=careText()
         var day by remember { mutableLongStateOf(CareSchedule.day(System.currentTimeMillis())) }
+        var filter by remember { mutableStateOf<CareKind?>(null) }
         val selected=LocalDate.ofEpochDay(day)
         val month=YearMonth.from(selected)
         val first=month.atDay(1)
@@ -286,13 +318,18 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
             } }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){TextButton(onClick={day--}){Text(text["previous"])};TextButton(onClick={day=CareSchedule.day(System.currentTimeMillis())}){Text(text["today"])};TextButton(onClick={day++}){Text(text["next"])}}
             Text(dateLabel(day,locale),style=MaterialTheme.typography.titleMedium)
-            OccurrenceList(CareSchedule.between(plans,day,day),entries,repo)
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                FilterChip(filter==null,{filter=null},{Text(text["all"])})
+                plans.map{it.kind}.distinct().forEach{k->FilterChip(filter==k,{filter=k},{Text(text.kind(k))})}
+            }
+            OccurrenceList(CareSchedule.between(plans.filter{filter==null||it.kind==filter},day,day),entries,repo)
             Text(text["history"],style=MaterialTheme.typography.titleMedium)
-            entries.filter{CareSchedule.day(it.time)==day}.forEach{Text("${text.kind(it.kind)} · ${it.title}")}
+            entries.filter{CareSchedule.day(it.time)==day && (filter==null||it.kind==filter)}.forEach{Text("${text.kind(it.kind)} · ${it.title}")}
         }
     }
 }
-@Composable fun CareInsights(pet:PetProfile?,repo:CareRepository,modifier:Modifier=Modifier) {
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun CareInsights(pet:PetProfile?,repo:CareRepository,modifier:Modifier=Modifier,weightUnit:WeightUnit=WeightUnit.KG) {
     if(pet==null){EmptyPet(modifier);return}
     key(pet.id) {
         val entries by repo.entries(pet.id).collectAsStateWithLifecycle(initialValue=emptyList())
@@ -307,7 +344,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         val accent=MaterialTheme.colorScheme.primary
         Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(pet.name,style=MaterialTheme.typography.headlineMedium)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { listOf(7,30,90).forEach{n->FilterChip(range==n,{range=n},{Text("$n ${text["days"]}")})} }
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) { listOf(7,30,90,365).forEach{n->FilterChip(range==n,{range=n},{Text("$n ${text["days"]}")})} }
             if(tasks.isNotEmpty()) {
                 val count=tasks.count{it.key in completed}
                 Text("${text["done"]}: $count / ${tasks.size}")
@@ -321,7 +358,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
                     Text("${logs.size} ${text["records"]}")
                     if(k==CareKind.WEIGHT) {
                         val points=logs.filter{it.amount!=null}.sortedBy{it.time}
-                        points.lastOrNull()?.let{Text("${number(it.amount!!,locale)} kg")}
+                        points.lastOrNull()?.let{Text(PetMetricsCalculator.formatWeight(it.amount,weightUnit).orEmpty())}
                         if(points.size>1) {
                             val min=points.minOf{it.amount!!};val max=points.maxOf{it.amount!!}
                             Canvas(Modifier.fillMaxWidth().height(110.dp)) {
@@ -329,7 +366,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
                                 coords.zipWithNext().forEach{(a,b)->drawLine(accent,a,b,strokeWidth=3.dp.toPx())}
                                 coords.forEach{drawCircle(accent,4.dp.toPx(),it)}
                             }
-                            Text("${number(min,locale)} – ${number(max,locale)} kg")
+                            Text("${PetMetricsCalculator.formatWeight(min,weightUnit)} – ${PetMetricsCalculator.formatWeight(max,weightUnit)}")
                         }
                     } else if(k.quantity) logs.filter{it.amount!=null}.groupBy{it.unit}.forEach{(unit,records)->Text("${number(records.sumOf{it.amount!!},locale)} $unit")}
                 } }

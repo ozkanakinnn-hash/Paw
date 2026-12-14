@@ -9,25 +9,28 @@ enum class CareKind(val quantity: Boolean, val schedulable: Boolean) {
     WEIGHT(true,false), GROOMING(false,true), WALK(true,true), PLAY(true,true),
     SLEEP(true,true), STOCK(true,false), CUSTOM(false,true)
 }
-enum class RepeatRule { ONCE, DAILY, WEEKLY, MONTHLY }
+enum class RepeatRule { ONCE, DAILY, WEEKLY, MONTHLY, INTERVAL }
 enum class CareStatus { DONE, SKIPPED }
 data class CarePlan(
     val id: String = UUID.randomUUID().toString(),
     val petId: String, val kind: CareKind, val title: String,
     val amount: Double? = null, val unit: String = "", val notes: String = "",
     val startDay: Long, val minute: Int, val repeat: RepeatRule = RepeatRule.ONCE,
-    val endDay: Long? = null, val reminder: Boolean = false, val archived: Boolean = false
+    val endDay: Long? = null, val reminder: Boolean = false, val archived: Boolean = false,
+    val intervalDays: Int = 1, val details: Map<String,String> = emptyMap()
 ) {
     fun valid() = title.isNotBlank() && title.length <= 120 && notes.length <= 2000 &&
         minute in 0..1439 && (endDay == null || endDay >= startDay) &&
         (amount == null || amount.isFinite() && amount > 0) && unit.length <= 30 &&
-        (amount == null || unit.isNotBlank())
+        (amount == null || unit.isNotBlank()) && intervalDays in 1..365 &&
+        details.size <= 12 && details.values.all { it.length <= 300 }
 }
 data class CareEntry(
     val id: String = UUID.randomUUID().toString(), val petId: String,
     val kind: CareKind, val title: String, val amount: Double? = null,
     val unit: String = "", val notes: String = "", val time: Long,
-    val planId: String? = null, val slot: String? = null, val status: CareStatus = CareStatus.DONE
+    val planId: String? = null, val slot: String? = null, val status: CareStatus = CareStatus.DONE,
+    val details: Map<String,String> = emptyMap()
 )
 data class CareOccurrence(val plan: CarePlan, val day: Long, val at: Long) {
     val key: String get() = "${plan.id}:$day"
@@ -43,6 +46,7 @@ object CareSchedule {
             RepeatRule.ONCE -> day == plan.startDay
             RepeatRule.DAILY -> true
             RepeatRule.WEEKLY -> (day - plan.startDay) % 7 == 0L
+            RepeatRule.INTERVAL -> (day-plan.startDay) % plan.intervalDays == 0L
             RepeatRule.MONTHLY -> date.dayOfMonth == minOf(start.dayOfMonth, date.lengthOfMonth())
         }
         if (!matches) return null
