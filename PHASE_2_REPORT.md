@@ -28,6 +28,8 @@ so compilation, lint, Room-generated schema 2, APK, device and new JVM tests are
 Do not merge to the release branch before Android CI passes.
 
 ## Remaining scope
-Photo attachments, refined stock alerts, further schedule options, richer insights, settings and
+Refined stock alerts, further schedule options, richer insights, settings and
 manual device tests must be completed to satisfy all original Phase 2 requirements.
 Phase 3/4 are intentionally not implemented. See KNOWN_ISSUES.md.
+
+Record and plan photos use the existing private-media pipeline; manual Photo Picker test pending. First CI build assembled a debug APK under JDK17; Robolectric setup failed, JDK21 retry required.

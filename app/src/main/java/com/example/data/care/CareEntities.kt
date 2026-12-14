@@ -15,10 +15,10 @@ data class CarePlanEntity(
     @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
     val amount: Double?, val unit: String, val notes: String, val startDay: Long, val minute: Int,
     val repeatRule: String, val endDay: Long?, val reminder: Boolean, val archived: Boolean,
-    val intervalDays: Int, val details: String
+    val intervalDays: Int, val details: String, val photoMediaId: String?, val photoPath: String?
 ) {
-    fun domain() = CarePlan(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,startDay,minute,RepeatRule.valueOf(repeatRule),endDay,reminder,archived,intervalDays,decodeDetails(details))
-    companion object { fun from(p: CarePlan) = CarePlanEntity(p.id,p.petId,p.kind.name,p.title,p.amount,p.unit,p.notes,p.startDay,p.minute,p.repeat.name,p.endDay,p.reminder,p.archived,p.intervalDays,encodeDetails(p.details)) }
+    fun domain() = CarePlan(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,startDay,minute,RepeatRule.valueOf(repeatRule),endDay,reminder,archived,intervalDays,decodeDetails(details),photoMediaId,photoPath)
+    companion object { fun from(p: CarePlan) = CarePlanEntity(p.id,p.petId,p.kind.name,p.title,p.amount,p.unit,p.notes,p.startDay,p.minute,p.repeat.name,p.endDay,p.reminder,p.archived,p.intervalDays,encodeDetails(p.details),p.photoMediaId,p.photoPath) }
 }
 @Entity(tableName = "care_entries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
     parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)],
@@ -26,10 +26,10 @@ data class CarePlanEntity(
 data class CareEntryEntity(
     @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
     val amount: Double?, val unit: String, val notes: String, val time: Long,
-    val planId: String?, val slot: String?, val status: String, val details: String
+    val planId: String?, val slot: String?, val status: String, val details: String, val photoMediaId: String?, val photoPath: String?
 ) {
-    fun domain() = CareEntry(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,time,planId,slot,CareStatus.valueOf(status),decodeDetails(details))
-    companion object { fun from(e: CareEntry) = CareEntryEntity(e.id,e.petId,e.kind.name,e.title,e.amount,e.unit,e.notes,e.time,e.planId,e.slot,e.status.name,encodeDetails(e.details)) }
+    fun domain() = CareEntry(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,time,planId,slot,CareStatus.valueOf(status),decodeDetails(details),photoMediaId,photoPath)
+    companion object { fun from(e: CareEntry) = CareEntryEntity(e.id,e.petId,e.kind.name,e.title,e.amount,e.unit,e.notes,e.time,e.planId,e.slot,e.status.name,encodeDetails(e.details),e.photoMediaId,e.photoPath) }
 }
 @Entity(tableName = "care_deliveries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
     parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)], indices = [Index("petId")])
@@ -43,6 +43,8 @@ interface CareDao {
     @Query("SELECT * FROM care_plans WHERE id=:id") suspend fun plan(id: String): CarePlanEntity?
     @Query("SELECT * FROM care_entries WHERE id=:id") suspend fun entry(id: String): CareEntryEntity?
     @Upsert suspend fun savePlan(plan: CarePlanEntity)
+    @Query("UPDATE care_plans SET photoMediaId=:mediaId, photoPath=:path WHERE id=:id AND petId=:petId") suspend fun setPlanPhoto(id:String,petId:String,mediaId:String?,path:String?):Int
+    @Query("UPDATE care_entries SET photoMediaId=:mediaId, photoPath=:path WHERE id=:id AND petId=:petId") suspend fun setEntryPhoto(id:String,petId:String,mediaId:String?,path:String?):Int
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertEntry(entry: CareEntryEntity): Long
     @Update suspend fun updateEntry(entry: CareEntryEntity)
     @Query("DELETE FROM care_entries WHERE id=:id AND petId=:petId") suspend fun deleteEntry(id: String, petId: String)

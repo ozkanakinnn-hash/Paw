@@ -17,7 +17,8 @@ data class CarePlan(
     val amount: Double? = null, val unit: String = "", val notes: String = "",
     val startDay: Long, val minute: Int, val repeat: RepeatRule = RepeatRule.ONCE,
     val endDay: Long? = null, val reminder: Boolean = false, val archived: Boolean = false,
-    val intervalDays: Int = 1, val details: Map<String,String> = emptyMap()
+    val intervalDays: Int = 1, val details: Map<String,String> = emptyMap(),
+    val photoMediaId: String? = null, val photoPath: String? = null
 ) {
     fun valid() = title.isNotBlank() && title.length <= 120 && notes.length <= 2000 &&
         minute in 0..1439 && (endDay == null || endDay >= startDay) &&
@@ -30,7 +31,8 @@ data class CareEntry(
     val kind: CareKind, val title: String, val amount: Double? = null,
     val unit: String = "", val notes: String = "", val time: Long,
     val planId: String? = null, val slot: String? = null, val status: CareStatus = CareStatus.DONE,
-    val details: Map<String,String> = emptyMap()
+    val details: Map<String,String> = emptyMap(),
+    val photoMediaId: String? = null, val photoPath: String? = null
 )
 data class CareOccurrence(val plan: CarePlan, val day: Long, val at: Long) {
     val key: String get() = "${plan.id}:$day"

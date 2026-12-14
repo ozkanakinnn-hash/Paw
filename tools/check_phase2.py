@@ -12,10 +12,10 @@ db.execute("""INSERT INTO pet_profiles(id,name,species,sex,preferredWeightUnit,n
 source=root/'app/src/main/java/com/example/data/local/db/PawLifeDatabase.kt'
 for sql in re.findall(r'db.execSQL\("([^"]+)"\)',source.read_text()): db.execute(sql)
 assert db.execute("SELECT name FROM pet_profiles WHERE id='p'").fetchone()==('Pati',)
-db.execute("INSERT INTO care_plans VALUES ('plan','p','MEDICATION','Medicine',1,'ml','',10,480,'DAILY',null,1,0,1,'{}')")
-db.execute("INSERT INTO care_entries VALUES ('entry','p','MEDICATION','Medicine',1,'ml','',0,'plan','plan:10','DONE','{}')")
+db.execute("INSERT INTO care_plans VALUES ('plan','p','MEDICATION','Medicine',1,'ml','',10,480,'DAILY',null,1,0,1,'{}',null,null)")
+db.execute("INSERT INTO care_entries VALUES ('entry','p','MEDICATION','Medicine',1,'ml','',0,'plan','plan:10','DONE','{}',null,null)")
 try:
-    db.execute("INSERT INTO care_entries VALUES ('entry2','p','MEDICATION','Medicine',1,'ml','',0,'plan','plan:10','DONE','{}')")
+    db.execute("INSERT INTO care_entries VALUES ('entry2','p','MEDICATION','Medicine',1,'ml','',0,'plan','plan:10','DONE','{}',null,null)")
     raise AssertionError('Duplicate occurrence accepted')
 except sqlite3.IntegrityError: pass
 db.execute("UPDATE pet_profiles SET name='Updated' WHERE id='p'")

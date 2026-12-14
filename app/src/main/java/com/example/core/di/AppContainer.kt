@@ -24,7 +24,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     val careDatabase: PawLifeDatabase by lazy { PawLifeDatabase.create(appContext) }
     private val safeMediaStorage: SafeMediaStorage by lazy { SafeMediaStorage(appContext) }
 
-    override val careRepository: CareRepository by lazy { CareRepository(careDatabase) { CareReminders.refresh(appContext,careDatabase) } }
+    override val careRepository: CareRepository by lazy { CareRepository(careDatabase,mediaRepository) { CareReminders.refresh(appContext,careDatabase) } }
 
     override val mediaRepository: MediaRepository by lazy {
         LocalMediaRepository(

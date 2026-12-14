@@ -6,6 +6,9 @@ import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,6 +74,16 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
     var error by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
     fun operation(block: suspend () -> Unit) { scope.launch { try { block(); error=false } catch(e:CancellationException){throw e} catch(_:Exception){error=true} } }
+    var photoTarget by remember { mutableStateOf<Pair<String,Boolean>?>(null) }
+    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri->
+        val target=photoTarget
+        if(uri!=null && target!=null) operation { repository.attachPhoto(pet.id,target.first,target.second,uri) }
+        photoTarget=null
+    }
+    fun choosePhoto(id:String,isPlan:Boolean){
+        photoTarget=id to isPlan
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
     LazyColumn(modifier.fillMaxSize().testTag("care_hub"), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
             Text(pet.name,style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
@@ -107,6 +120,11 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
                     p.amount?.let { Text("${number(it,locale)} ${p.unit}") }
                     p.details.forEach { (k,v)->if(v.isNotBlank())Text("${text[k]}: $v") }
                     if(p.notes.isNotBlank()) Text(p.notes)
+                    if(p.kind in listOf(CareKind.VACCINE,CareKind.MEDICATION,CareKind.PARASITE,CareKind.VET)){
+                        p.photoPath?.let{AsyncImage(model=it,contentDescription=text["photo"],modifier=Modifier.fillMaxWidth().height(110.dp),contentScale=ContentScale.Fit)}
+                        Row {TextButton(onClick={choosePhoto(p.id,true)}){Text(text["photo"])}
+                            if(p.photoMediaId!=null)TextButton(onClick={operation{repository.attachPhoto(pet.id,p.id,true,null)}}){Text(text["removePhoto"])}}
+                    }
                     Row { TextButton(onClick={editPlan=p}) { Text(text["edit"]) }; TextButton(onClick={pendingArchive=p}) { Text(text["delete"]) } }
                 } }
             }
@@ -121,6 +139,11 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
                 e.amount?.let { Text("${number(it,locale)} ${e.unit}") }
                 e.details.forEach { (k,v)->if(v.isNotBlank())Text("${text[k]}: $v") }
                 if(e.notes.isNotBlank()) Text(e.notes)
+                if(e.kind in listOf(CareKind.VACCINE,CareKind.MEDICATION,CareKind.PARASITE,CareKind.VET,CareKind.HEALTH,CareKind.SYMPTOM)){
+                    e.photoPath?.let{AsyncImage(model=it,contentDescription=text["photo"],modifier=Modifier.fillMaxWidth().height(110.dp),contentScale=ContentScale.Fit)}
+                    Row {TextButton(onClick={choosePhoto(e.id,false)}){Text(text["photo"])}
+                        if(e.photoMediaId!=null)TextButton(onClick={operation{repository.attachPhoto(pet.id,e.id,false,null)}}){Text(text["removePhoto"])}}
+                }
                 Text(text[if(e.status==CareStatus.DONE)"done" else "skip"],color=MaterialTheme.colorScheme.primary)
                 Row { TextButton(onClick={editEntry=e}) { Text(text["edit"]) }; TextButton(onClick={pendingDelete=e}) { Text(text["delete"]) } }
             } }

@@ -2,8 +2,6 @@ name: Android validation
 on:
   pull_request:
   workflow_dispatch:
-  push:
-    branches: ["phase2-*"]
 permissions:
   contents: read
 jobs:
@@ -15,7 +13,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+          cache: gradle
       - name: Static checks
         run: python3 tools/check_phase2.py
       - name: Install SDK

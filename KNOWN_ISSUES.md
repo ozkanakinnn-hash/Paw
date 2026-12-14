@@ -18,13 +18,13 @@
 
 ## Phase 2 review branch
 
-- No Android compilation or emulator/device test was possible in the current executor.
+- Local Android compilation impossible; CI assembled the first Phase 2 revision but Robolectric API 36 tests failed at JDK setup. Latest revision pending CI; device tests pending.
 - Reminder delivery is inexact, permission dependent and may be delayed by Android.
   One reminder per plan/day; separate plans can represent multiple daily times.
   No exact-alarm entitlement, notification action/snooze, or remote caregiver notification.
 - GPS foreground tracking is device-test pending; approximate location may yield no
   sufficiently accurate points. Manual walking remains available.
-- Health subcategories use a common entry/plan editor. Photos/attachments, dedicated missed-dose UI, module toggles,
+- Health subcategories use a common entry/plan editor. Dedicated missed-dose UI, module toggles,
   stock alert thresholds, and broader analysis filters remain follow-up work.
 - Month/day calendar and basic recorded-data analysis exist; full notification settings are still pending.
 - Room schema v2 must be emitted by the real build; do not invent its identity hash.

@@ -1,11 +1,16 @@
 package com.example.data.care
 
 import androidx.room.withTransaction
+import android.net.Uri
+import com.example.domain.repository.MediaRepository
+import com.example.domain.repository.MediaSaveResult
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import com.example.data.local.db.PawLifeDatabase
 import com.example.domain.care.*
 import kotlinx.coroutines.flow.map
 
-class CareRepository(private val db: PawLifeDatabase, private val onChanged: () -> Unit = {}) {
+class CareRepository(private val db: PawLifeDatabase, private val media: MediaRepository? = null, private val onChanged: () -> Unit = {}) {
     private val dao = db.careDao()
     fun plans(pet: String) = dao.observePlans(pet).map { list -> list.map { it.domain() } }
     fun entries(pet: String) = dao.observeEntries(pet).map { list -> list.map { it.domain() } }
@@ -15,7 +20,7 @@ class CareRepository(private val db: PawLifeDatabase, private val onChanged: () 
         db.withTransaction {
             val previous = dao.plan(plan.id)
             require(previous == null || previous.petId == plan.petId && previous.kind == plan.kind.name)
-            dao.savePlan(CarePlanEntity.from(plan))
+            dao.savePlan(CarePlanEntity.from(plan.copy(photoMediaId=previous?.photoMediaId,photoPath=previous?.photoPath)))
         }
         onChanged()
     }
@@ -42,7 +47,7 @@ class CareRepository(private val db: PawLifeDatabase, private val onChanged: () 
                 .map { it.title.trim().lowercase(java.util.Locale.ROOT) to it.unit }.distinct()
             require(keys.all { (title,unit) -> CareSchedule.stock(proposed,title,unit) >= -0.000001 })
             if (old == null) dao.insertEntry(CareEntryEntity.from(entry)) != -1L
-            else { dao.updateEntry(CareEntryEntity.from(entry)); true }
+            else { dao.updateEntry(CareEntryEntity.from(entry.copy(photoMediaId=old.photoMediaId,photoPath=old.photoPath))); true }
         }
         onChanged()
         return saved
@@ -52,12 +57,30 @@ class CareRepository(private val db: PawLifeDatabase, private val onChanged: () 
         unit=o.plan.unit, notes=o.plan.notes, time=System.currentTimeMillis(), planId=o.plan.id,
         slot=o.key,status=status,details=o.plan.details))
     suspend fun archive(plan: CarePlan) { dao.archive(plan.id,plan.petId); onChanged() }
+    suspend fun attachPhoto(petId:String,id:String,isPlan:Boolean,uri:Uri?) {
+        val repository=requireNotNull(media)
+        val saved=if(uri!=null) (repository.savePetPhotoFromUri(petId,uri) as? MediaSaveResult.Success)?.media ?: error("Photo rejected") else null
+        val old=try {
+            db.withTransaction {
+                val previous=if(isPlan) dao.plan(id)?.takeIf{it.petId==petId}?.photoMediaId else dao.entry(id)?.takeIf{it.petId==petId}?.photoMediaId
+                val count=if(isPlan)dao.setPlanPhoto(id,petId,saved?.id,saved?.localFilePath) else dao.setEntryPhoto(id,petId,saved?.id,saved?.localFilePath)
+                check(count==1)
+                previous
+            }
+        } catch(e:Exception) {
+            if(saved!=null) withContext(NonCancellable){repository.deleteMediaById(saved.id)}
+            throw e
+        }
+        if(old!=null) repository.deleteMediaById(old)
+    }
     suspend fun delete(entry: CareEntry) {
         db.withTransaction {
             val rest=dao.entries(entry.petId).map { it.domain() }.filterNot { it.id == entry.id }
             if (entry.kind == CareKind.STOCK) require(CareSchedule.stock(rest,entry.title,entry.unit) >= -0.000001)
+            val photo=dao.entry(entry.id)?.takeIf{it.petId==entry.petId}?.photoMediaId
             dao.deleteEntry(entry.id,entry.petId)
-        }
+            photo
+        }?.let{media?.deleteMediaById(it)}
         onChanged()
     }
 }
