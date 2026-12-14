@@ -78,7 +78,7 @@ class LifeRepository(private val db:PawLifeDatabase) {
         const val MAX_DOCUMENT=10L*1024*1024
         const val MAX_VAULT=100L*1024*1024
         fun signature(bytes:ByteArray):String? {
-            fun head(vararg v:Int)=bytes.size>=v.size && v.indices.all { bytes[it].toInt() and 255 == v[it] }
+            fun head(vararg v:Int)=bytes.size>=v.size && v.indices.all { (bytes[it].toInt() and 255) == v[it] }
             return when {
                 head(37,80,68,70,45)->"application/pdf"
                 head(255,216,255)->"image/jpeg"

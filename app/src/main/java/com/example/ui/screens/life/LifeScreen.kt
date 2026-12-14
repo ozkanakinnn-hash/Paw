@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.export.PetExport
+import com.example.core.export.DocumentPreview
+import com.example.core.export.PreviewPage
 import com.example.core.i18n.*
 import com.example.data.life.*
 import com.example.domain.care.*
@@ -122,6 +124,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
     val docs by remember(repo,pet.id){repo.documents(pet.id)}.collectAsStateWithLifecycle(initialValue=emptyList())
     var kind by remember{mutableStateOf(DocumentKind.OTHER)}
     var target by remember{mutableStateOf<PetDocumentEntity?>(null)}
+    var preview by remember{mutableStateOf<PetDocumentEntity?>(null)}
     var delete by remember{mutableStateOf<PetDocumentEntity?>(null)}
     var busy by remember{mutableStateOf(false)}
     var status by remember{mutableStateOf("")}
@@ -137,6 +140,10 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
         val doc=target;target=null;val uri=result.data?.data
         if(doc!=null && uri!=null)execute{repo.export(pet.id,doc.id,withContext(Dispatchers.IO){requireNotNull(context.contentResolver.openOutputStream(uri))})}
     }
+    preview?.let{doc->
+        DocumentPreviewPane(doc,repo){preview=null}
+        return
+    }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(text.getValue("locally"));Text(text.getValue("fileLimit"),style=MaterialTheme.typography.bodySmall)
         Text(text.getValue("chooseType"))
@@ -146,7 +153,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
         docs.forEach{d->ElevatedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
             Text(d.title,style=MaterialTheme.typography.titleMedium)
             Text(text.getValue(d.kind)+" · "+(d.size/1024+1)+" KB · "+dayLabel(CareSchedule.day(d.createdAt),locale))
-            Row{TextButton(enabled=!busy,onClick={
+            Row{TextButton(enabled=!busy,onClick={preview=d}){Text(text.getValue("preview"))};TextButton(enabled=!busy,onClick={
                 target=d
                 val extension=when(d.mime){"application/pdf"->".pdf";"image/png"->".png";else->".jpg"}
                 exporter.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).setType(d.mime).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,d.title.substringBeforeLast(".").take(100)+extension))
@@ -159,7 +166,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun RecordsPane(pet:PetProfile,repo:LifeRepository,kind:LifeKind){
-    val text=lifeText();val locale=LocalEffectiveLocale.current;val context=LocalContext.current;val scope=rememberCoroutineScope()
+    val text=lifeText();val locale=LocalEffectiveLocale.current;val scope=rememberCoroutineScope()
     val all by remember(repo,pet.id){repo.records(pet.id)}.collectAsStateWithLifecycle(initialValue=emptyList())
     val goals by remember(repo,pet.id){repo.goals(pet.id)}.collectAsStateWithLifecycle(initialValue=emptyList())
     var currency by remember {mutableStateOf(runCatching{Currency.getInstance(locale).currencyCode}.getOrNull()?:"USD")}
@@ -170,7 +177,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
     val records=all.filter{it.kind==kind.name}
     fun execute(block:suspend ()->Unit){scope.launch{try{block();status=text.getValue("success")}catch(e:CancellationException){throw e}catch(_:Exception){status=text.getValue("invalid")}}}
     editor?.let{r->
-        RecordEditor(r,onCancel={editor=null},onSave={next->execute{repo.save(next);editor=null}})
+        RecordEditor(r,onCancel={editor=null;status=""},saveStatus=status,onSave={next->execute{repo.save(next);editor=null}})
         return
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -215,7 +222,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun RecordEditor(r:LifeRecordEntity,onCancel:()->Unit,onSave:(LifeRecordEntity)->Unit){
+@Composable private fun RecordEditor(r:LifeRecordEntity,onCancel:()->Unit,saveStatus:String,onSave:(LifeRecordEntity)->Unit){
     val text=lifeText();val locale=LocalEffectiveLocale.current;val context=LocalContext.current
     val kind=LifeKind.valueOf(r.kind)
     var title by remember{mutableStateOf(r.title)}
@@ -231,7 +238,7 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
         if(kind==LifeKind.EXPENSE)FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){ExpenseCategory.entries.forEach{c->FilterChip(c.name==category,{category=c.name},{Text(text.getValue(c.name))})}}
         OutlinedButton(onClick={val d=LocalDate.ofEpochDay(day);DatePickerDialog(context,{_,y,m,dd->day=LocalDate.of(y,m+1,dd).toEpochDay()},d.year,d.monthValue-1,d.dayOfMonth).show()}){Text(dayLabel(day,locale))}
         OutlinedTextField(notes,{notes=it},label={Text(text.getValue("notes"))},modifier=Modifier.fillMaxWidth())
-        if(invalid)Text(text.getValue("invalid"),color=MaterialTheme.colorScheme.error)
+        if(invalid || saveStatus==text.getValue("invalid"))Text(text.getValue("invalid"),color=MaterialTheme.colorScheme.error)
         Row{TextButton(onClick=onCancel){Text(text.getValue("cancel"))};Button(onClick={
             val value=when(kind){LifeKind.EXPENSE->LifeMath.minorUnits(raw,r.unit);LifeKind.NUTRITION->LifeMath.calories(raw);LifeKind.MILESTONE->0L}
             if(value==null||title.isBlank()||title.length>120||notes.length>2000||day>today()){invalid=true;return@Button}
@@ -270,5 +277,32 @@ private fun money(v:Long,unit:String,locale:Locale)=java.text.NumberFormat.getCu
             }
             Text(dayLabel(range.first,locale)+" – "+dayLabel(range.last,locale),style=MaterialTheme.typography.bodySmall)
         }else Text(text.getValue("empty"))
+    }
+}
+
+@Composable private fun DocumentPreviewPane(doc:PetDocumentEntity,repo:LifeRepository,onClose:()->Unit){
+    val context=LocalContext.current;val text=lifeText();val care=CareText.forLocale(LocalEffectiveLocale.current)
+    var index by remember(doc.id){mutableIntStateOf(0)}
+    var result by remember(doc.id){mutableStateOf<PreviewPage?>(null)}
+    var error by remember{mutableStateOf(false)}
+    BackHandler(onBack=onClose)
+    LaunchedEffect(doc.id,index){
+        error=false;result=null
+        try{result=DocumentPreview.render(context,repo,doc,index)}
+        catch(e:CancellationException){throw e}catch(_:Exception){error=true}
+    }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        TextButton(onClick=onClose){Text(text.getValue("back"))}
+        Text(doc.title,style=MaterialTheme.typography.titleLarge)
+        val page=result
+        if(error)Text(text.getValue("invalid")) else if(page==null)CircularProgressIndicator()
+        else{
+            Image(page.image.asImageBitmap(),contentDescription=doc.title,modifier=Modifier.fillMaxWidth().heightIn(max=650.dp))
+            if(page.pages>1)Row(verticalAlignment=Alignment.CenterVertically){
+                TextButton(enabled=page.page>0,onClick={index=page.page-1}){Text(care["previous"])}
+                Text("${page.page+1} / ${page.pages}")
+                TextButton(enabled=page.page+1<page.pages,onClick={index=page.page+1}){Text(care["next"])}
+            }
+        }
     }
 }
