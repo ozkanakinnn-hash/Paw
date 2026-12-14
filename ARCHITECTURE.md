@@ -63,3 +63,10 @@ Routing is managed in `ui/PawLifeApp.kt` via **Navigation Compose**:
 - **UUID Primary Keys (`petId`):** All pets and media use `UUID` strings so future cloud sync, family sharing, and cross-device merges (Phase 3–4) can link foreign keys cleanly without ID collisions.
 - **Database Migration Registry:** `PawLifeDatabaseMigrations.ALL_MIGRATIONS` and exported schema JSON (`/app/schemas/.../1.json`) enable deterministic `Migration(1, 2)` upgrades when vaccines, medications, appointments, feeding logs, and weight history tables are introduced in Phase 2.
 - **Modular Tab Screens:** `HealthScreen`, `CalendarScreen`, and `InsightsScreen` live in their own packages ready to host Phase 2 ViewModels and Room repositories without refactoring `PawLifeApp`.
+
+## Phase 2 review branch
+`domain/care/` owns record/plan models, calendar-date recurrence and inventory logic.
+`data/care/` owns Room entities, DAO queries and transactions. `core/reminders/`
+schedules local alarms; `core/location/` runs the opt-in GPS foreground service.
+`ui/screens/care/` connects the dashboard, care hub, calendar and insights to
+reactive per-pet repository flows, retaining the Phase 1 app shell and Material 3.

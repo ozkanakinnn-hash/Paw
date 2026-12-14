@@ -23,8 +23,10 @@ registry retained.
 
 ## Validation
 Actual SQLite structural tests, translation key counts and XML parsing passed.
-Android SDK unavailable: Gradle distribution download failed (network unreachable),
-so compilation, lint, Room-generated schema 2, APK, device and new JVM tests are pending.
+The local executor has no Android SDK and cannot download Gradle. GitHub Actions
+compiled and assembled debug APKs for commits 9075f6d and afc67f0. The JVM suite
+failed during Robolectric SDK 36 initialization under JDK 17. JDK 21 runs are pending;
+final APK, lint, generated schema retention and on-device checks are not verified.
 Do not merge to the release branch before Android CI passes.
 
 ## Remaining scope
@@ -32,4 +34,4 @@ Further schedule options, richer insights, settings and
 manual device tests must be completed to satisfy all original Phase 2 requirements.
 Phase 3/4 are intentionally not implemented. See KNOWN_ISSUES.md.
 
-Record and plan photos use the existing private-media pipeline; manual Photo Picker test pending. First CI build assembled a debug APK under JDK17; Robolectric setup failed, JDK21 retry required.
+Record and plan photos use the existing private-media pipeline; manual Photo Picker test pending. Low-stock notifications are implemented; the newest UI CRUD test awaits CI.

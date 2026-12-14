@@ -44,10 +44,10 @@
   occurrence slots, cross-pet isolation, cascade deletion: PASS.
 - Localization structure: all 10 languages contain 77 new keys; PASS.
 - Manifest and backup rule XML parse: PASS.
-- Added 7 domain/translation tests and 2 Room/Robolectric tests. These are
-  **not executed**. Historical Phase 1 results above are not a Phase 2 pass.
+- Added 7 domain/translation tests, 2 Room/Robolectric tests and 1 Compose CRUD test.
+  Final passing results are not yet verified. Historical Phase 1 results above are not a Phase 2 pass.
 - Gradle wrapper attempted: download failed with `java.net.SocketException: Network is unreachable`.
   No Android SDK or cached Gradle installation is present in the development executor.
-  Assemble, lint, Room-generated schema v2 and APK are unverified.
+  Local assemble, lint and generated schema extraction were unavailable.
 
-CI commit 9075f6d: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. Updated workflow to JDK 21; new run pending.
+CI commits 9075f6d and afc67f0: SDK installation, compileDebugKotlin and assembleDebug succeeded; automated suite failed at Robolectric SDK setup under JDK 17. JDK 21 validation runs: 49368622189 and 49368922105; pending at this report revision.
