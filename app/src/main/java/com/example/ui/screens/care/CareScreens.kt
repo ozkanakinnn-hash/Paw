@@ -17,6 +17,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.ui.components.PetAvatar
+import com.example.core.i18n.LocalAppStrings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +58,24 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
         CareKind.WALK -> pet.species in listOf(PetSpecies.DOG,PetSpecies.OTHER)
         CareKind.GROOMING, CareKind.PLAY, CareKind.WEIGHT -> pet.species != PetSpecies.FISH
         else -> true
+    }
+}
+private fun careIcon(kind: CareKind): ImageVector = when(kind) {
+    CareKind.VACCINE -> Icons.Outlined.Vaccines
+    CareKind.MEDICATION -> Icons.Outlined.Medication
+    CareKind.VET -> Icons.Outlined.MedicalServices
+    CareKind.WEIGHT -> Icons.Outlined.MonitorWeight
+    CareKind.FOOD -> Icons.Outlined.Restaurant
+    CareKind.WATER -> Icons.Outlined.WaterDrop
+    CareKind.WALK -> Icons.Outlined.DirectionsWalk
+    CareKind.GROOMING -> Icons.Outlined.Spa
+    else -> Icons.Outlined.Pets
+}
+@Composable private fun CareGlyph(kind: CareKind) {
+    Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.primaryContainer) {
+        Box(Modifier.size(44.dp),contentAlignment=Alignment.Center) {
+            Icon(careIcon(kind),null,tint=MaterialTheme.colorScheme.onPrimaryContainer)
+        }
     }
 }
 @Composable private fun EmptyPet(modifier: Modifier=Modifier) {
@@ -95,11 +119,38 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
     }
     LazyColumn(modifier.fillMaxSize().testTag("care_hub"), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
-            Text(pet.name,style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
-            Text(text["disclaimer"],style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                allowed(pet).forEach { k -> FilterChip(selected=kind==k,onClick={kind=k},label={Text(text.kind(k))}) }
+            Text(LocalAppStrings.current.navHealth,style=MaterialTheme.typography.headlineLarge)
+            Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                PetAvatar(pet.species,pet.photoPath,pet.name,size=48.dp,cornerRadius=20.dp)
+                Text(pet.name,style=MaterialTheme.typography.titleLarge)
             }
+            Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer),modifier=Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Outlined.MedicalServices,null,tint=MaterialTheme.colorScheme.onPrimaryContainer,modifier=Modifier.size(36.dp))
+                    Column { Text(text["history"],style=MaterialTheme.typography.titleLarge); Text("${entries.size} · ${text["history"]}",style=MaterialTheme.typography.bodyMedium) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            val featured=listOf(CareKind.VACCINE,CareKind.MEDICATION,CareKind.VET,CareKind.WEIGHT).filter{it in allowed(pet)}
+            featured.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { k ->
+                        OutlinedCard(onClick={kind=k},modifier=Modifier.weight(1f),colors=CardDefaults.outlinedCardColors(containerColor=if(kind==k)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Icon(careIcon(k),null,tint=MaterialTheme.colorScheme.primary)
+                                Text(text.kind(k),style=MaterialTheme.typography.titleSmall,modifier=Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    if(pair.size==1) Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                allowed(pet).filterNot{it in featured}.forEach { k -> FilterChip(selected=kind==k,onClick={kind=k},label={Text(text.kind(k))}) }
+            }
+            Text(text["disclaimer"],style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+
         }
         item {
             Text(text.kind(kind),style=MaterialTheme.typography.titleLarge)
@@ -280,7 +331,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         val completed=entries.filter{it.status==CareStatus.DONE}.mapNotNull{it.slot}.toSet()
         val text=careText()
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text(text["today"],style=MaterialTheme.typography.titleLarge)
+            Text(LocalAppStrings.current.dailyCareTitle,style=MaterialTheme.typography.titleLarge)
             if(today.isNotEmpty()) {
                 val n=today.count{it.key in completed}
                 Text("$n / ${today.size}")
@@ -292,7 +343,12 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
             if(lastWeight!=null) Text("${text.kind(CareKind.WEIGHT)}: ${PetMetricsCalculator.formatWeight(lastWeight.amount,weightUnit)}")
             Text(text["upcoming"],style=MaterialTheme.typography.titleMedium)
             if(upcoming.isEmpty()) Text(text["empty"])
-            upcoming.forEach { o->Text("${o.plan.title} · ${dateLabel(o.day,LocalEffectiveLocale.current)}") }
+            upcoming.forEach { o->OutlinedCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    CareGlyph(o.plan.kind)
+                    Column { Text(o.plan.title,style=MaterialTheme.typography.titleMedium); Text(dateLabel(o.day,LocalEffectiveLocale.current),style=MaterialTheme.typography.bodyMedium) }
+                }
+            } }
             OutlinedButton(onClick=onOpen){Text(text["plans"])}
         }
     }
@@ -305,9 +361,15 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
     if(tasks.isEmpty()) Text(text["empty"],color=MaterialTheme.colorScheme.onSurfaceVariant)
     tasks.forEach { o->
         val log=entries.firstOrNull{it.slot==o.key}
-        ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-            Text(o.plan.title,fontWeight=FontWeight.SemiBold)
-            Text("${text.kind(o.plan.kind)} · ${timeLabel(o.plan.minute,locale)}")
+        OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                CareGlyph(o.plan.kind)
+                Column(Modifier.weight(1f)) {
+                    Text(o.plan.title,style=MaterialTheme.typography.titleMedium)
+                    Text("${text.kind(o.plan.kind)} · ${timeLabel(o.plan.minute,locale)}",style=MaterialTheme.typography.bodySmall)
+                }
+                if(log?.status==CareStatus.DONE) Icon(Icons.Outlined.CheckCircle,null,tint=MaterialTheme.colorScheme.primary)
+            }
             o.plan.amount?.let{Text("${number(it,locale)} ${o.plan.unit}")}
             if(log!=null) Text(text[if(log.status==CareStatus.DONE)"done" else "skip"])
             else if(o.at<System.currentTimeMillis()) Text(text["overdue"],color=MaterialTheme.colorScheme.error)

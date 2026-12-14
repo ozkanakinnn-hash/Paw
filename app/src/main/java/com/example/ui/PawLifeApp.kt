@@ -23,6 +23,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -53,6 +55,10 @@ import com.example.core.i18n.LocalEffectiveLocale
 import com.example.core.i18n.LocalizationRegistry
 import com.example.ui.screens.care.*
 import com.example.ui.screens.life.LifeScreen
+import com.example.ui.screens.cloud.CloudScreen
+import androidx.compose.ui.platform.LocalContext
+import com.example.PawLifeApplication
+import com.example.core.reminders.CareReminders
 import com.example.ui.screens.calendar.CalendarScreen
 import com.example.ui.screens.health.HealthScreen
 import com.example.ui.screens.insights.InsightsScreen
@@ -73,6 +79,7 @@ object PawLifeRoutes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
     const val SETTINGS = "settings"
+    const val CLOUD = "cloud"
     const val LIFE = "life/{petId}/{section}"
     fun life(petId:String,section:String="identity")="life/$petId/$section"
     const val PET_DETAIL = "pet_detail/{petId}"
@@ -275,6 +282,15 @@ fun PawLifeApp(
                     )
                 }
 
+                composable(PawLifeRoutes.CLOUD) {
+                    val backup=container.petBackup
+                    val cloud=container.pawCloud
+                    val context=LocalContext.current.applicationContext
+                    if(backup!=null&&cloud!=null) CloudScreen(uiState.pets,backup,cloud,{navController.popBackStack()}) { id ->
+                        appViewModel.setActivePet(id)
+                        (context as? PawLifeApplication)?.let { CareReminders.refresh(it,it.container.careDatabase) }
+                    }
+                }
                 composable(PawLifeRoutes.SETTINGS) {
                     SettingsScreen(
                         settings = uiState.settings,
@@ -284,6 +300,7 @@ fun PawLifeApp(
                         onUpdateWeightUnit = appViewModel::updateWeightUnit,
                         onUpdateDateFormat = appViewModel::updateDateFormat,
                         onUpdateTimeFormat = appViewModel::updateTimeFormat,
+                        onOpenCloud = if(container.petBackup!=null) { { navController.navigate(PawLifeRoutes.CLOUD) } } else null,
                         onDeleteAllData = {
                             appViewModel.deleteAllLocalData {
                                 selectedTab = MainTab.TODAY
@@ -344,6 +361,7 @@ private fun MainShell(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 },
+                                colors = NavigationRailItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }
@@ -379,6 +397,7 @@ private fun MainShell(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 },
+                                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }

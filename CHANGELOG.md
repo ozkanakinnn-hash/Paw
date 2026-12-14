@@ -1,3 +1,9 @@
+# Phase 4 Android review — 2026-12-14
+
+- Approved forest/sage theme, photo-focused Home, compact care and Health tiles.
+- Encrypted per-pet local backup and explicit restore. Optional cloud snapshots, family permissions, Play Billing and server verification.
+- Source-only review: live backend, release signing, Android device checks and Play product setup pending.
+
 # Changelog
 
 ## [1.0.0] — Phase 1: Core Architecture, Design & Application Foundation

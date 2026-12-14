@@ -1,6 +1,6 @@
 # PawLife — Product Roadmap (4 Phases)
 
-PawLife is executed in four strictly bounded delivery phases. **Phase 2 Android CI passed on 590bdef; physical device validation remains pending. Phase 3 is under development on a separate review branch.**
+PawLife is executed in four strictly bounded delivery phases. **Phase 2 and an earlier Phase 3 commit passed Android CI; Phase 4 is implemented on a separate review branch awaiting validation and live service setup.**
 
 ---
 
@@ -38,8 +38,8 @@ PawLife is executed in four strictly bounded delivery phases. **Phase 2 Android 
 
 ---
 
-## Phase 4 — Commercial Layer & Android Release ⏳ **PLANNED (Not Implemented)**
-- [ ] Optional encrypted user accounts & multi-device cloud backup/sync
-- [ ] Family & co-caregiver sharing with role-based permissions
-- [ ] Commercial subscription / pro tier entitlements and restore flows
-- [ ] Android release validation; iOS is outside current scope
+## Phase 4 — Commercial Layer & Android Release 🔧 **IMPLEMENTED SOURCE — SERVICE CONFIGURATION AND ANDROID VALIDATION PENDING**
+- [x] Optional authenticated, encrypted manual per-pet cloud snapshots; offline archive works without an account
+- [x] Family & co-caregiver snapshot sharing with role-based permissions
+- [x] Google Play subscription, server verification and restore integration (requires live credentials)
+- [ ] Android release validation, Play Console setup, device testing and signed release; iOS is outside current scope

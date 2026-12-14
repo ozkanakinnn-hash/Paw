@@ -24,7 +24,7 @@ object PawLifeTokens {
     // Touch & Sizing
     val MinTouchTarget = 48.dp
     val MaxContentWidth = 600.dp
-    val CardElevationSubtle = 1.dp
+    val CardElevationSubtle = 0.dp
 }
 
 val PawLifeShapes = Shapes(

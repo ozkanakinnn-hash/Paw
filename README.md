@@ -1,9 +1,12 @@
-# PawLife — Phase 1/4
+# PawLife — Android Phase 4/4
 
 > **A healthier, happier life for your pet.**  
 > **Dostunuz için daha sağlıklı, daha mutlu bir yaşam.**
 
 PawLife is a commercial-grade, offline-first pet health, care, and life management mobile application built with a clean, modular architecture designed to scale across four structured phases.
+
+## Current delivery
+The Phase 4 review branch contains the approved forest/sage/cream visual refresh, encrypted per-pet backup/import, optional family sharing and Google Play subscription integration. All core care features stay offline. Cloud sharing and billing require a dedicated, configured backend and Play Console product; neither is represented as live before configuration and testing. See [Phase 4 report](PHASE_4_REPORT.md), [Cloud setup](CLOUD_SETUP.md) and [Acceptance checklist](PHASE_4_ACCEPTANCE.md).
 
 ---
 
@@ -17,7 +20,7 @@ Before starting implementation, the build environment was inspected for Flutter/
 
 ---
 
-## Phase 1 Scope (Implemented)
+## Historical Phase 1 Scope (Implemented)
 
 - **Brand Identity & Custom Launcher Icon:** Centralized `BrandConfig`, scalable vector logo (`ic_pawlife_logo.xml`), and custom adaptive launcher icon across all mipmap densities.
 - **Splash Screen:** Theme-aware startup route that initializes local Room database and settings, routing first-time users to Onboarding and returning users directly to Today/Home.

@@ -172,6 +172,7 @@ fun TodayScreen(
                 }
             }
 
+            if (careContent != null) { item { careContent() } }
             // Quick Actions (Strictly Phase 1 Working Actions)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceXS)) {
@@ -224,7 +225,7 @@ fun TodayScreen(
                 }
             }
 
-            if (careContent != null) { item { careContent() } } else {
+            if (careContent == null) {
             // Daily Care Empty Infrastructure Card (No fake tasks or percentages)
             item {
                 PhaseInfrastructureCard(
@@ -286,123 +287,27 @@ private fun ActivePetHeroCard(
 
     Card(
         shape = RoundedCornerShape(PawLifeTokens.RadiusCardLarge),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = PawLifeTokens.CardElevationSubtle),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onCardClick)
-            .testTag("active_pet_card")
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onCardClick).testTag("active_pet_card")
     ) {
-        Column(modifier = Modifier.padding(PawLifeTokens.SpaceLG)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(PawLifeTokens.RadiusPill),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = strings.activePetLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = PawLifeTokens.SpaceSM, vertical = 4.dp)
-                    )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(pet.name, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("active_pet_name"))
+                    Text(pet.breed?.takeIf { it.isNotBlank() } ?: strings.speciesLabel(pet.species), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(listOfNotNull(ageText, weightText).joinToString(" • "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(strings.lifeStageLabel(lifeStage), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceXXS)) {
-                    if (hasMultiplePets) {
-                        FilledTonalButton(
-                            onClick = onSwitchClick,
-                            shape = RoundedCornerShape(PawLifeTokens.RadiusPill),
-                            contentPadding = PaddingValues(horizontal = PawLifeTokens.SpaceSM, vertical = 0.dp),
-                            modifier = Modifier
-                                .height(36.dp)
-                                .testTag("active_pet_switch_button")
-                        ) {
-                            Icon(imageVector = Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = strings.switchPet, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onAddPetClick,
-                        shape = RoundedCornerShape(PawLifeTokens.RadiusPill),
-                        contentPadding = PaddingValues(horizontal = PawLifeTokens.SpaceSM, vertical = 0.dp),
-                        modifier = Modifier
-                            .height(36.dp)
-                            .testTag("active_pet_add_button")
-                    ) {
-                        Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = strings.add, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                Spacer(Modifier.width(12.dp))
+                PetAvatar(species = pet.species, photoPath = pet.photoPath, contentDescription = pet.name, size = 126.dp, cornerRadius = 20.dp)
             }
-
-            Spacer(modifier = Modifier.height(PawLifeTokens.SpaceMD))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PetAvatar(
-                    species = pet.species,
-                    photoPath = pet.photoPath,
-                    contentDescription = pet.name,
-                    size = 92.dp,
-                    cornerRadius = 24.dp
-                )
-                Spacer(modifier = Modifier.width(PawLifeTokens.SpaceMD))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = pet.name,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("active_pet_name")
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    val speciesAndBreed = buildString {
-                        append(strings.speciesLabel(pet.species))
-                        if (!pet.breed.isNullOrBlank()) {
-                            append(" • ")
-                            append(pet.breed)
-                        }
-                    }
-                    Text(
-                        text = speciesAndBreed,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hasMultiplePets) FilledTonalButton(onClick = onSwitchClick, modifier = Modifier.testTag("active_pet_switch_button")) {
+                    Icon(Icons.Rounded.SwapHoriz, null); Spacer(Modifier.width(4.dp)); Text(strings.switchPet)
                 }
-            }
-
-            Spacer(modifier = Modifier.height(PawLifeTokens.SpaceMD))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceXS),
-                verticalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceXS)
-            ) {
-                MetricChip(
-                    label = strings.fieldAge,
-                    value = ageText
-                )
-                if (weightText != null) {
-                    MetricChip(
-                        label = strings.fieldWeight,
-                        value = weightText
-                    )
+                OutlinedButton(onClick = onAddPetClick, modifier = Modifier.testTag("active_pet_add_button")) {
+                    Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(4.dp)); Text(strings.add)
                 }
-                MetricChip(
-                    label = strings.fieldLifeStage,
-                    value = strings.lifeStageLabel(lifeStage),
-                    highlighted = true
-                )
             }
         }
     }
