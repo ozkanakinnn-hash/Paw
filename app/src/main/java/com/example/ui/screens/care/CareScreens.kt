@@ -81,17 +81,17 @@ private fun careIcon(kind: CareKind): ImageVector = when(kind) {
 @Composable private fun EmptyPet(modifier: Modifier=Modifier) {
     Box(modifier.fillMaxSize().padding(20.dp)) { Text(careText()["noPet"]) }
 }
-@Composable fun CareHub(pet: PetProfile?, repository: CareRepository, modifier: Modifier=Modifier) {
+@Composable fun CareHub(pet: PetProfile?, repository: CareRepository, modifier: Modifier=Modifier,initialKind:CareKind=CareKind.VACCINE) {
     if(pet==null) { EmptyPet(modifier); return }
-    key(pet.id) { CareHubContent(pet, repository, modifier) }
+    key(pet.id,initialKind) { CareHubContent(pet, repository, modifier,initialKind) }
 }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun CareHubContent(pet: PetProfile, repository: CareRepository, modifier: Modifier) {
+@Composable private fun CareHubContent(pet: PetProfile, repository: CareRepository, modifier: Modifier,initialKind:CareKind) {
     val text=careText()
     val locale=LocalEffectiveLocale.current
     val plans by remember(repository,pet.id) { repository.plans(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
     val entries by remember(repository,pet.id) { repository.entries(pet.id) }.collectAsStateWithLifecycle(initialValue=emptyList())
-    var kind by remember { mutableStateOf(CareKind.VACCINE) }
+    var kind by remember(initialKind,pet.species) { mutableStateOf(initialKind.takeIf{it in allowed(pet)}?:CareKind.VACCINE) }
     var editPlan by remember { mutableStateOf<CarePlan?>(null) }
     var editEntry by remember { mutableStateOf<CareEntry?>(null) }
     var pendingDelete by remember { mutableStateOf<CareEntry?>(null) }
@@ -119,18 +119,22 @@ private fun careIcon(kind: CareKind): ImageVector = when(kind) {
     }
     LazyColumn(modifier.fillMaxSize().testTag("care_hub"), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
-            Text(LocalAppStrings.current.navHealth,style=MaterialTheme.typography.headlineLarge)
-            Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                PetAvatar(pet.species,pet.photoPath,pet.name,size=48.dp,cornerRadius=20.dp)
-                Text(pet.name,style=MaterialTheme.typography.titleLarge)
-            }
-            Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer),modifier=Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Outlined.MedicalServices,null,tint=MaterialTheme.colorScheme.onPrimaryContainer,modifier=Modifier.size(36.dp))
-                    Column { Text(text["history"],style=MaterialTheme.typography.titleLarge); Text("${entries.size} · ${text["history"]}",style=MaterialTheme.typography.bodyMedium) }
+            ElevatedCard(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                colors=CardDefaults.elevatedCardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)){
+                Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    PetAvatar(pet.species,pet.photoPath,pet.name,size=56.dp,cornerRadius=16.dp)
+                    Column(Modifier.weight(1f)){
+                        Text(LocalAppStrings.current.navHealth,style=MaterialTheme.typography.headlineSmall)
+                        Text(pet.name,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Column(horizontalAlignment=Alignment.CenterHorizontally){
+                        Icon(Icons.Outlined.FavoriteBorder,null,tint=MaterialTheme.colorScheme.primary)
+                        Text(entries.size.toString(),style=MaterialTheme.typography.titleMedium)
+                        Text(text["history"],style=MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             val featured=listOf(CareKind.VACCINE,CareKind.MEDICATION,CareKind.VET,CareKind.WEIGHT).filter{it in allowed(pet)}
             featured.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {

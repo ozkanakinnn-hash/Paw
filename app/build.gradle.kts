@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.pawlife.plvxrq"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "1.0.0"
+    versionCode = 5
+    versionName = "1.0.1"
     fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     buildConfigField("String", "PAW_CLOUD_URL", quoted(providers.gradleProperty("PAW_CLOUD_URL").orElse("").get()))
     buildConfigField("String", "PAW_CLOUD_KEY", quoted(providers.gradleProperty("PAW_CLOUD_KEY").orElse("").get()))

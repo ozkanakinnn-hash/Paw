@@ -1,9 +1,26 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import android.app.Activity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.core.i18n.DashboardText
+import com.example.domain.care.CareKind
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -13,11 +30,13 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +115,7 @@ enum class MainTab(
     val unselectedIcon: ImageVector
 ) {
     TODAY("nav_tab_today", Icons.Rounded.Home, Icons.Outlined.Home),
-    HEALTH("nav_tab_health", Icons.Rounded.MedicalServices, Icons.Outlined.MedicalServices),
+    HEALTH("nav_tab_health", Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder),
     CALENDAR("nav_tab_calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
     INSIGHTS("nav_tab_insights", Icons.Rounded.Insights, Icons.Outlined.Insights),
     PROFILE("nav_tab_profile", Icons.Rounded.Pets, Icons.Outlined.Pets)
@@ -131,6 +150,21 @@ fun PawLifeApp(
         PawLifeTheme(themeMode = uiState.settings.themeMode) {
             val navController = rememberNavController()
             var selectedTab by rememberSaveable { mutableStateOf(MainTab.TODAY) }
+            var initialCare by rememberSaveable { mutableStateOf(CareKind.VACCINE) }
+            val backStack by navController.currentBackStackEntryAsState()
+            val isMain=backStack?.destination?.route==PawLifeRoutes.MAIN
+            val home=isMain&&selectedTab==MainTab.TODAY
+            val window=(LocalContext.current as? Activity)?.window
+            val lightSurface=MaterialTheme.colorScheme.background.luminance()>.5f
+            // The safe status area on Home is forest green; every other screen follows its theme.
+            SideEffect {
+                window?.let{
+                    WindowCompat.getInsetsController(it,it.decorView).apply {
+                        isAppearanceLightStatusBars=!home&&lightSurface
+                        isAppearanceLightNavigationBars=!isMain&&lightSurface
+                    }
+                }
+            }
 
             LaunchedEffect(requestedPetId,uiState.launchDestination) {
                 if(requestedPetId!=null && uiState.launchDestination==AppLaunchDestination.Main) {
@@ -197,7 +231,7 @@ fun PawLifeApp(
                     }
                     MainShell(
                         selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it }
+                        onSelectTab = { if(it==MainTab.HEALTH)initialCare=CareKind.VACCINE;selectedTab = it }
                     ) { contentModifier ->
                         when (selectedTab) {
                             MainTab.TODAY -> TodayScreen(
@@ -210,9 +244,15 @@ fun PawLifeApp(
                                 onViewPetDetails = { petId -> navController.navigate(PawLifeRoutes.petDetail(petId)) },
                                 onOpenSettings = { navController.navigate(PawLifeRoutes.SETTINGS) },
                                 modifier = contentModifier,
-                                careContent = if(container.careRepository != null && uiState.activePet != null) { { CareToday(requireNotNull(uiState.activePet),requireNotNull(container.careRepository),uiState.pets,uiState.settings.weightUnit) { selectedTab=MainTab.HEALTH } } } else null
+                                careRepository = container.careRepository,
+                                onOpenCare = { kind -> initialCare=kind;selectedTab=MainTab.HEALTH },
+                                onOpenAllCare = { initialCare=CareKind.VACCINE;selectedTab=MainTab.HEALTH },
+                                onOpenCalendar = { selectedTab=MainTab.CALENDAR },
+                                onOpenDocuments = if(container.lifeRepository!=null && uiState.activePet!=null) {
+                                    { uiState.activePet?.let { navController.navigate(PawLifeRoutes.life(it.id,"documents")) } }
+                                } else null
                             )
-                            MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier) } ?: HealthScreen(modifier = contentModifier)
+                            MainTab.HEALTH -> container.careRepository?.let { CareHub(uiState.activePet,it,contentModifier,initialCare) } ?: HealthScreen(modifier = contentModifier)
                             MainTab.CALENDAR -> container.careRepository?.let { CareCalendar(uiState.activePet,it,contentModifier) } ?: CalendarScreen(modifier = contentModifier)
                             MainTab.INSIGHTS -> container.careRepository?.let { CareInsights(uiState.activePet,it,contentModifier,uiState.settings.weightUnit) } ?: InsightsScreen(modifier = contentModifier)
                             MainTab.PROFILE -> ProfileScreen(
@@ -320,8 +360,12 @@ private fun MainShell(
     content: @Composable (Modifier) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val dashboardText=DashboardText.forLocale(LocalEffectiveLocale.current)
+    val bar=Color(0xFF123826)
+    val selectedGreen=Color(0xFF397B34)
+    val lightText=Color(0xFFF4FAF3)
     fun labelFor(tab: MainTab): String = when (tab) {
-        MainTab.TODAY -> strings.navToday
+        MainTab.TODAY -> dashboardText.home
         MainTab.HEALTH -> strings.navHealth
         MainTab.CALENDAR -> strings.navCalendar
         MainTab.INSIGHTS -> strings.navInsights
@@ -332,7 +376,7 @@ private fun MainShell(
         val useNavigationRail = maxWidth >= 600.dp
         if (useNavigationRail) {
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = if(selectedTab==MainTab.TODAY)bar else MaterialTheme.colorScheme.background,
                 contentWindowInsets = WindowInsets.safeDrawing
             ) { innerPadding ->
                 Row(
@@ -341,7 +385,7 @@ private fun MainShell(
                         .padding(innerPadding)
                 ) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = bar
                     ) {
                         MainTab.entries.forEach { tab ->
                             val selected = selectedTab == tab
@@ -361,50 +405,46 @@ private fun MainShell(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 },
-                                colors = NavigationRailItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary),
+                                colors = NavigationRailItemDefaults.colors(indicatorColor=selectedGreen,selectedIconColor=lightText,selectedTextColor=lightText,unselectedIconColor=lightText,unselectedTextColor=lightText),
                                 modifier = Modifier.testTag(tab.testTag)
                             )
                         }
                     }
-                    content(Modifier.weight(1f))
+                    content(Modifier.weight(1f).background(MaterialTheme.colorScheme.background))
                 }
             }
         } else {
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = if(selectedTab==MainTab.TODAY)bar else MaterialTheme.colorScheme.background,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        windowInsets = WindowInsets.navigationBars
-                    ) {
-                        MainTab.entries.forEach { tab ->
-                            val selected = selectedTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { onSelectTab(tab) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = labelFor(tab)
+                    Box(Modifier.fillMaxWidth().background(bar).navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp)){
+                        Surface(
+                            color=bar,shape=RoundedCornerShape(24.dp),
+                            border=BorderStroke(1.dp,lightText.copy(alpha=.30f))
+                        ){
+                            NavigationBar(containerColor=bar, tonalElevation=0.dp,
+                                windowInsets=WindowInsets(0,0,0,0),
+                                modifier=Modifier.heightIn(min=66.dp).padding(horizontal=3.dp)){
+                                MainTab.entries.forEach{tab->
+                                    val selected=selectedTab==tab
+                                    NavigationBarItem(
+                                        selected=selected,
+                                        onClick={onSelectTab(tab)},
+                                        icon={Icon(if(selected)tab.selectedIcon else tab.unselectedIcon,labelFor(tab))},
+                                        label={Text(labelFor(tab),style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)},
+                                        colors=NavigationBarItemDefaults.colors(
+                                            indicatorColor=selectedGreen,selectedIconColor=Color.White,selectedTextColor=Color.White,
+                                            unselectedIconColor=lightText,unselectedTextColor=lightText),
+                                        modifier=Modifier.testTag(tab.testTag)
                                     )
-                                },
-                                label = {
-                                    Text(
-                                        text = labelFor(tab),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary),
-                                modifier = Modifier.testTag(tab.testTag)
-                            )
+                                }
+                            }
                         }
                     }
                 }
             ) { innerPadding ->
-                content(Modifier.padding(innerPadding))
+                content(Modifier.padding(innerPadding).background(MaterialTheme.colorScheme.background))
             }
         }
     }

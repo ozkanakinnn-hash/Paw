@@ -67,3 +67,6 @@ Key scale (`Type.kt`):
 - **Iconography & Artwork:** Minimal Material Rounded/Outlined icons paired with original custom vector species illustrations (`SpeciesVectorIllustration`) and locally bundled JPEG artwork (`img_onboarding_*`, `img_empty_pets_hero`).
 
 Phase 4 Home: authentic user photo or species fallback, sage pet hero, compact care rows and quick actions; Health: grouped feature tiles and real summary. No sample pet photo or invented stats in production.
+
+## Approved 1.0.1 dashboard refresh
+The actual mobile home follows the user's approved forest-photography concept: original local header and footer images, forest green status/navigation area, existing PawLife logo, compact surface Pet card with real metrics, 4×2 action grid (2 columns at narrow width or high font scale), rounded daily task progress panel. Icons use the Material icon system, not emoji. Pet photos remain user photos; species illustration is the fallback, never an invented pet photo. No "healthy" badge or fake schedule/age/weight is displayed. Shared typography and surfaces across other screens are retained and tightened; base design remains adaptive light/dark. Navigation destinations are wired, not decorative.

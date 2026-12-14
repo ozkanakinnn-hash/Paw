@@ -56,3 +56,6 @@ Run 49368922105 (dc10df0): assembleDebug and lintDebug succeeded; 25/26 tests pa
 
 ## Phase 4 validation
 Local static Phase 2, Phase 3 and Phase 4 checks passed. New JVM cipher/localization tests and Robolectric backup isolation/restore tests are included; Android GitHub Actions results must be checked on the actual Phase 4 commit. No live cloud, billing, device or signed release tests have been claimed.
+
+### 1.0.1 dashboard
+New DashboardSnapshotTest and DashboardUiTest cover real pet-scoped summaries, completed/skip counts, future schedules, translated compact labels and working quick-action routing. Static phase checks passed locally. Android CI and actual device visual review remain pending. Prior PDF export test failure is not a theme change and is tracked separately.
