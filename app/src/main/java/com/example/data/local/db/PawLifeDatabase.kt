@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.care.*
+import com.example.data.life.*
 import com.example.data.local.dao.AppSettingsDao
 import com.example.data.local.dao.LocalMediaDao
 import com.example.data.local.dao.OnboardingStateDao
@@ -38,7 +39,17 @@ object PawLifeDatabaseMigrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS index_walk_points_sessionId ON walk_points(sessionId)")
         }
     }
-    val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS life_records (id TEXT NOT NULL PRIMARY KEY, petId TEXT NOT NULL, kind TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, amount INTEGER NOT NULL, unit TEXT NOT NULL, day INTEGER NOT NULL, notes TEXT NOT NULL, FOREIGN KEY(petId) REFERENCES pet_profiles(id) ON DELETE CASCADE)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_life_records_petId_day ON life_records(petId,day)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS life_goals (petId TEXT NOT NULL, kind TEXT NOT NULL, unit TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY(petId,kind,unit), FOREIGN KEY(petId) REFERENCES pet_profiles(id) ON DELETE CASCADE)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS pet_documents (id TEXT NOT NULL PRIMARY KEY, petId TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, createdAt INTEGER NOT NULL, FOREIGN KEY(petId) REFERENCES pet_profiles(id) ON DELETE CASCADE)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_pet_documents_petId ON pet_documents(petId)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS pet_document_chunks (documentId TEXT NOT NULL, position INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY(documentId,position), FOREIGN KEY(documentId) REFERENCES pet_documents(id) ON DELETE CASCADE)")
+        }
+    }
+    val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2,MIGRATION_2_3)
 }
 
 @Database(
@@ -47,12 +58,14 @@ object PawLifeDatabaseMigrations {
         LocalMediaEntity::class,
         AppSettingsEntity::class,
         OnboardingStateEntity::class,
-        CarePlanEntity::class, CareEntryEntity::class, CareDeliveryEntity::class, WalkSessionEntity::class, WalkPointEntity::class
+        CarePlanEntity::class, CareEntryEntity::class, CareDeliveryEntity::class, WalkSessionEntity::class, WalkPointEntity::class,
+        LifeRecordEntity::class, LifeGoalEntity::class, PetDocumentEntity::class, DocumentChunkEntity::class
     ],
     version = PawLifeDatabase.DATABASE_VERSION,
     exportSchema = true
 )
 abstract class PawLifeDatabase : RoomDatabase() {
+    abstract fun lifeDao(): LifeDao
     abstract fun careDao(): CareDao
     abstract fun walkDao(): WalkDao
     abstract fun petDao(): PetDao
@@ -62,7 +75,7 @@ abstract class PawLifeDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "pawlife.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
 
         fun create(context: Context): PawLifeDatabase {
             return Room.databaseBuilder(

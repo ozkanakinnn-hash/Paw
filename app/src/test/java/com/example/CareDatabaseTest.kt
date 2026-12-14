@@ -46,7 +46,7 @@ class CareDatabaseTest {
             sqlite.execSQL("INSERT INTO pet_profiles(id,name,species,sex,preferredWeightUnit,neuteredStatus,createdAtEpochMillis,updatedAtEpochMillis) VALUES ('p','Pati','cat','unknown','kg','unknown',0,0)")
             sqlite.version=1
         }
-        val db=Room.databaseBuilder(context,PawLifeDatabase::class.java,name).addMigrations(PawLifeDatabaseMigrations.MIGRATION_1_2).build()
+        val db=Room.databaseBuilder(context,PawLifeDatabase::class.java,name).addMigrations(*PawLifeDatabaseMigrations.ALL_MIGRATIONS).build()
         try { assertEquals("Pati",db.petDao().getPetById("p")?.name);assertTrue(db.careDao().entries("p").isEmpty()) }
         finally { db.close();context.deleteDatabase(name) }
     }

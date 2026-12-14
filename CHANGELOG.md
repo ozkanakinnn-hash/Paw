@@ -31,3 +31,6 @@
 - Connect the five-tab app to care, calendar, dashboard and insights data.
 - Add local notifications, optional GPS foreground tracking, 10-language care strings.
 - Add regression tests and offline structural check; Android build pending.
+
+## Phase 3 Android review
+- Added digital identity, QR and PDF export, local document vault, currency ledger, nutrition goals, milestone notes, advanced insights and Room schema 3 migration.

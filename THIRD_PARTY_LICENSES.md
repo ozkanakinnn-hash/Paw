@@ -19,3 +19,5 @@ All third-party libraries and fonts active in `app/build.gradle.kts` and `app/sr
 | **Kotlinx Coroutines Test & AndroidX Test** (test-only) | `1.10.2` / `1.6.1` / `1.3.0` | Apache License 2.0 | Test scope only |
 
 **Compliance Summary:** Zero GPL/AGPL copyleft dependencies; zero proprietary or paid SDKs. All production runtime dependencies use permissive **Apache-2.0** or **OFL-1.1** licenses suitable for commercial App Store / Google Play distribution.
+
+- ZXing Core 3.5.3: Apache License 2.0, used for offline QR encoding. https://github.com/zxing/zxing

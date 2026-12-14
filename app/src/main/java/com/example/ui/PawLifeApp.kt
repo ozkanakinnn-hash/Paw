@@ -52,6 +52,7 @@ import com.example.core.i18n.LocalAppStrings
 import com.example.core.i18n.LocalEffectiveLocale
 import com.example.core.i18n.LocalizationRegistry
 import com.example.ui.screens.care.*
+import com.example.ui.screens.life.LifeScreen
 import com.example.ui.screens.calendar.CalendarScreen
 import com.example.ui.screens.health.HealthScreen
 import com.example.ui.screens.insights.InsightsScreen
@@ -72,6 +73,8 @@ object PawLifeRoutes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
     const val SETTINGS = "settings"
+    const val LIFE = "life/{petId}/{section}"
+    fun life(petId:String,section:String="identity")="life/$petId/$section"
     const val PET_DETAIL = "pet_detail/{petId}"
     const val PET_EDITOR_NEW = "pet_editor"
     const val PET_EDITOR_EDIT = "pet_editor?petId={petId}"
@@ -232,11 +235,17 @@ fun PawLifeApp(
                         onBack = { navController.popBackStack() },
                         onSetActive = appViewModel::setActivePet,
                         onEdit = { id -> navController.navigate(PawLifeRoutes.petEditor(id)) },
+                        onOpenLife = if(container.lifeRepository!=null) { id -> navController.navigate(PawLifeRoutes.life(id)) } else null,
                         onDeleteConfirmed = { id ->
                             appViewModel.deletePet(id)
                             navController.popBackStack()
                         }
                     )
+                }
+
+                composable(PawLifeRoutes.LIFE,arguments=listOf(navArgument("petId"){type=NavType.StringType},navArgument("section"){type=NavType.StringType})) { entry ->
+                    val pet=uiState.pets.firstOrNull{it.id==entry.arguments?.getString("petId")}
+                    container.lifeRepository?.let{LifeScreen(pet,it,{navController.popBackStack()},entry.arguments?.getString("section")?:"identity")}
                 }
 
                 composable(

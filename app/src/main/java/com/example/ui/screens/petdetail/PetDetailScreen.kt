@@ -69,7 +69,8 @@ fun PetDetailScreen(
     onSetActive: (String) -> Unit,
     onEdit: (String) -> Unit,
     onDeleteConfirmed: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenLife: ((String) -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
     val locale = LocalEffectiveLocale.current
@@ -158,6 +159,11 @@ fun PetDetailScreen(
                 contentPadding = PaddingValues(PawLifeTokens.SpaceMD),
                 verticalArrangement = Arrangement.spacedBy(PawLifeTokens.SpaceMD)
             ) {
+                if(onOpenLife!=null) item {
+                    Button(onClick={onOpenLife(pet.id)},modifier=Modifier.fillMaxWidth().testTag("pet_life_button")) {
+                        Text(com.example.core.i18n.LifeText.forLocale(locale).getValue("hub"))
+                    }
+                }
                 // Header Summary Card
                 item {
                     Card(
