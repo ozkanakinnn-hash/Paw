@@ -11,5 +11,5 @@ Phase 3 preserves Android-only Kotlin/Compose and the existing five navigation t
 - Advanced insights show recorded care counts, finished GPS walk distance/time, expense totals by currency and daily calorie bar chart. Existing weight chart remains available.
 - Room 2→3 adds four tables; non-destructive migration; schema 1 and 2 retained. Schema 3 must be generated and committed after CI.
 - Translated 53 new labels into all 10 supported languages.
-- New JVM tests cover exact currency, periods, QR, translations, vault, migration and deletion; Android CI is pending.
+- New JVM/Robolectric tests cover exact currency, periods, QR, PDF, translations, vault, migration, deletion and milestone UI saving; Android CI is pending.
 - Phase 4 cloud/roles/subscriptions not started; device tests for PDF/QR/image export and document picker, visual accessibility and localization review remain required.

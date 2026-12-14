@@ -13,6 +13,11 @@ import org.robolectric.annotation.Config
 @Config(sdk=[36])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class PetExportTest {
+    @Test fun pdfOutputHasHeader(){
+        val out=java.io.ByteArrayOutputStream()
+        PetExport.pdf(listOf("PawLife","Pati — Aşı", "記録"),out)
+        assertTrue(out.toByteArray().take(5).toByteArray().decodeToString().startsWith("%PDF"))
+    }
     @Test fun qrRoundTrip(){
         val payload=PetExport.identityPayload("Pati","Kedi","")
         val bitmap=PetExport.qr(payload)
