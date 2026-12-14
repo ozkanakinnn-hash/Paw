@@ -197,6 +197,8 @@ fun SettingsScreen(
                     }
                 }
 
+                item { com.example.ui.screens.care.NotificationSettings() }
+
                 // Section: Units & Formatting
                 item {
                     SettingsSectionCard(title = strings.settingsSectionUnitsFormat) {

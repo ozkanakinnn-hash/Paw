@@ -1,0 +1,34 @@
+name: Android validation
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ["phase2-*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Static checks
+        run: python3 tools/check_phase2.py
+      - name: Install SDK
+        run: sdkmanager "platforms;android-36.1"
+      - name: Build and test
+        run: bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+      - name: Save diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-validation
+          path: |
+            app/build/reports/
+            app/build/outputs/apk/debug/
+            app/schemas/
+          if-no-files-found: ignore

@@ -1,0 +1,48 @@
+package com.example.data.care
+
+import androidx.room.*
+import com.example.data.local.entity.PetProfileEntity
+import com.example.domain.care.*
+
+@Entity(tableName = "care_plans", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
+    parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("petId")])
+data class CarePlanEntity(
+    @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
+    val amount: Double?, val unit: String, val notes: String, val startDay: Long, val minute: Int,
+    val repeatRule: String, val endDay: Long?, val reminder: Boolean, val archived: Boolean
+) {
+    fun domain() = CarePlan(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,startDay,minute,RepeatRule.valueOf(repeatRule),endDay,reminder,archived)
+    companion object { fun from(p: CarePlan) = CarePlanEntity(p.id,p.petId,p.kind.name,p.title,p.amount,p.unit,p.notes,p.startDay,p.minute,p.repeat.name,p.endDay,p.reminder,p.archived) }
+}
+@Entity(tableName = "care_entries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
+    parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("petId"), Index(value=["slot"], unique=true), Index(value=["petId","time"])])
+data class CareEntryEntity(
+    @PrimaryKey val id: String, val petId: String, val kind: String, val title: String,
+    val amount: Double?, val unit: String, val notes: String, val time: Long,
+    val planId: String?, val slot: String?, val status: String
+) {
+    fun domain() = CareEntry(id,petId,CareKind.valueOf(kind),title,amount,unit,notes,time,planId,slot,CareStatus.valueOf(status))
+    companion object { fun from(e: CareEntry) = CareEntryEntity(e.id,e.petId,e.kind.name,e.title,e.amount,e.unit,e.notes,e.time,e.planId,e.slot,e.status.name) }
+}
+@Entity(tableName = "care_deliveries", foreignKeys = [ForeignKey(entity = PetProfileEntity::class,
+    parentColumns = ["id"], childColumns = ["petId"], onDelete = ForeignKey.CASCADE)], indices = [Index("petId")])
+data class CareDeliveryEntity(@PrimaryKey val slot: String, val petId: String, val at: Long)
+@Dao
+interface CareDao {
+    @Query("SELECT * FROM care_plans WHERE petId=:petId ORDER BY startDay, minute") fun observePlans(petId: String): kotlinx.coroutines.flow.Flow<List<CarePlanEntity>>
+    @Query("SELECT * FROM care_entries WHERE petId=:petId ORDER BY time DESC") fun observeEntries(petId: String): kotlinx.coroutines.flow.Flow<List<CareEntryEntity>>
+    @Query("SELECT * FROM care_plans WHERE archived=0 AND reminder=1") suspend fun reminderPlans(): List<CarePlanEntity>
+    @Query("SELECT * FROM care_entries WHERE petId=:petId") suspend fun entries(petId: String): List<CareEntryEntity>
+    @Query("SELECT * FROM care_plans WHERE id=:id") suspend fun plan(id: String): CarePlanEntity?
+    @Query("SELECT * FROM care_entries WHERE id=:id") suspend fun entry(id: String): CareEntryEntity?
+    @Upsert suspend fun savePlan(plan: CarePlanEntity)
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertEntry(entry: CareEntryEntity): Long
+    @Update suspend fun updateEntry(entry: CareEntryEntity)
+    @Query("DELETE FROM care_entries WHERE id=:id AND petId=:petId") suspend fun deleteEntry(id: String, petId: String)
+    @Query("UPDATE care_plans SET archived=1, reminder=0 WHERE id=:id AND petId=:petId") suspend fun archive(id: String, petId: String)
+    @Query("SELECT slot FROM care_deliveries WHERE at>=:since") suspend fun delivered(since: Long): List<String>
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun markDelivered(delivery: CareDeliveryEntity): Long
+    @Query("DELETE FROM care_deliveries WHERE at<:before") suspend fun pruneDelivered(before: Long)
+}

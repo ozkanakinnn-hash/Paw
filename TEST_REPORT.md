@@ -36,3 +36,16 @@
 | 18 | Small screens, large system font scale, long names | `PawLifeRobolectricTest`: `small screen, large font scale, and German locale render cleanly without errors` | ✅ Passed (Automated) | Tested `w320dp-h568dp`, `fontScale = 1.6f`, German locale, `"Maximilian von Schnauzer"`. |
 | 19 | Offline mode (no network dependency) | Code audit (`AndroidManifest.xml` + `SafeMediaStorage`) + Robolectric suite | ✅ Passed (Automated) | Zero `INTERNET` permission, zero network calls; entire test suite runs offline. |
 | 20 | Delete All Local Data resets app cleanly | `PawLifeRobolectricTest`: `settings language switch updates ui immediately and delete all data wipes database` | ✅ Passed (Automated) | Cleared `pet_profiles`, `local_media`, `app_settings`, `onboarding_state`, and private media files, routing back to Onboarding. |
+
+
+## Phase 2 branch verification
+
+- Offline SQLite migration (v1 schema fixture), existing profile retention, unique
+  occurrence slots, cross-pet isolation, cascade deletion: PASS.
+- Localization structure: all 10 languages contain 63 new keys; PASS.
+- Manifest and backup rule XML parse: PASS.
+- Added 6 domain/translation tests and 2 Room/Robolectric tests. These are
+  **not executed**. Historical Phase 1 results above are not a Phase 2 pass.
+- Gradle wrapper attempted: download failed with `java.net.SocketException: Network is unreachable`.
+  No Android SDK or cached Gradle installation is present in the development executor.
+  Assemble, lint, Room-generated schema v2 and APK are unverified.

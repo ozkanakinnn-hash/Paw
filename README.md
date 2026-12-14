@@ -104,3 +104,14 @@ app/src/main/java/com/example/
     ├── components/                # Shared M3 components, species illustrations, avatars
     └── screens/                   # splash, onboarding, today, health, calendar, insights, profile, petdetail, peteditor, settings
 ```
+
+
+## Phase 2 development branch
+
+The Phase 2 branch adds Room v2 care plans, care history, scheduled occurrences,
+food stock, local reminder scheduling, GPS walk sessions and route points,
+the care hub, calendar, daily dashboard and recorded-data insights.
+No user accounts, remote analytics, paid APIs or network permission are introduced.
+Run `python3 tools/check_phase2.py` for offline structural checks, then
+`bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
+in an Android SDK environment. See PHASE_2_REPORT.md for limitations.

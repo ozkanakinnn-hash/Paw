@@ -14,3 +14,19 @@
 
 4. **System Language Follow Behavior:**
    - When `AppLanguage.SYSTEM` is selected, `LocalizationRegistry` resolves `Locale.getDefault()` against the 10 supported locales (`en`, `tr`, `de`, `fr`, `es`, `it`, `pt-BR`, `ja`, `ko`, `nl`) and falls back gracefully to English (`en`) for unsupported OS languages. Because `LocalizationRegistry` is evaluated via Compose state (`remember(uiState.settings.language)`), in-app language changes update instantaneously; OS-level locale changes take effect on configuration change/re-composition.
+
+
+## Phase 2 review branch
+
+- No Android compilation or emulator/device test was possible in the current executor.
+- Reminder delivery is inexact, permission dependent and may be delayed by Android.
+  One reminder per plan/day; separate plans can represent multiple daily times.
+  No exact-alarm entitlement, notification action/snooze, or remote caregiver notification.
+- GPS foreground tracking is device-test pending; approximate location may yield no
+  sufficiently accurate points. Manual walking remains available.
+- Health subcategories use a common entry/plan editor. Detailed veterinary fields,
+  photos/attachments, custom daily intervals, dedicated missed-dose UI, module toggles,
+  stock alert thresholds, and broader analysis filters remain follow-up work.
+- Month/day calendar and basic recorded-data analysis exist; whole-household views
+  and full notification settings are still pending.
+- Room schema v2 must be emitted by the real build; do not invent its identity hash.
