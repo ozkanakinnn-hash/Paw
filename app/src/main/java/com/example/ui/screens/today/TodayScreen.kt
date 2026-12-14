@@ -94,16 +94,16 @@ fun TodayScreen(
                 .testTag("today_screen"),
             verticalArrangement=Arrangement.spacedBy(10.dp)
         ) {
-            item {
-                Column {
-                    DashboardHeader(now,onOpenSettings,onOpenCalendar,careRepository!=null)
-                    Box(Modifier.fillMaxWidth().padding(horizontal=12.dp)) {
-                        if(activePet!=null) {
-                            ActivePetHeroCard(activePet,pets.size>1,settings,snapshot,
-                                {showSwitcherSheet=true},onAddPet,{onEditPet(activePet.id)},
-                                {onViewPetDetails(activePet.id)},onOpenCare)
-                        }else EmptyHomePetCard(onCreateFirstPet=onAddPet)
-                    }
+            item(key="dashboard_header") {
+                DashboardHeader(now,onOpenSettings,onOpenCalendar,careRepository!=null)
+            }
+            item(key="dashboard_pet") {
+                Box(Modifier.fillMaxWidth().padding(horizontal=12.dp)) {
+                    if(activePet!=null) {
+                        ActivePetHeroCard(activePet,pets.size>1,settings,snapshot,
+                            {showSwitcherSheet=true},onAddPet,{onEditPet(activePet.id)},
+                            {onViewPetDetails(activePet.id)},onOpenCare)
+                    }else EmptyHomePetCard(onCreateFirstPet=onAddPet)
                 }
             }
             if(activePet!=null&&careRepository!=null&&snapshot!=null) {
@@ -223,6 +223,9 @@ private fun ActivePetHeroCard(pet:PetProfile,hasMultiplePets:Boolean,settings:Ap
         colors=CardDefaults.elevatedCardColors(containerColor=MaterialTheme.colorScheme.surface),
         elevation=CardDefaults.elevatedCardElevation(defaultElevation=5.dp)){
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+            val largeText=LocalDensity.current.fontScale>1.25f
+            if(largeText) Text(pet.name,style=MaterialTheme.typography.titleLarge,modifier=Modifier.fillMaxWidth().testTag("active_pet_name"),
+                maxLines=3,overflow=TextOverflow.Ellipsis)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
                 Box {
                     if(!pet.photoPath.isNullOrBlank()) PetAvatar(pet.species,pet.photoPath,pet.name,Modifier.clickable(onClick=onEdit),size=86.dp,cornerRadius=19.dp)
@@ -240,7 +243,7 @@ private fun ActivePetHeroCard(pet:PetProfile,hasMultiplePets:Boolean,settings:Ap
                 }
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                        Text(pet.name,style=MaterialTheme.typography.headlineSmall.copy(fontWeight=FontWeight.Bold),
+                        if(!largeText) Text(pet.name,style=MaterialTheme.typography.headlineSmall.copy(fontWeight=FontWeight.Bold),
                             modifier=Modifier.weight(1f,fill=false).testTag("active_pet_name"),maxLines=2,overflow=TextOverflow.Ellipsis)
                         if(pet.sex!=PetSex.UNKNOWN) Icon(if(pet.sex==PetSex.MALE)Icons.Outlined.Male else Icons.Outlined.Female,null,
                             tint=MaterialTheme.colorScheme.primary,modifier=Modifier.size(18.dp))

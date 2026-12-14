@@ -22,11 +22,22 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36.1"
-      - name: Build and test
+      - name: Assemble debug APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-        run: bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+        run: bash gradlew :app:assembleDebug --stacktrace
+      - name: Save installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pawlife-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Unit tests and lint
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: bash gradlew :app:testDebugUnitTest :app:lintDebug --stacktrace
       - name: Save diagnostics
         if: always()
         uses: actions/upload-artifact@v4

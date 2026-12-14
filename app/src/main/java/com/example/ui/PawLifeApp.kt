@@ -161,8 +161,10 @@ fun PawLifeApp(
             SideEffect {
                 window?.let{
                     WindowCompat.getInsetsController(it,it.decorView).apply {
-                        isAppearanceLightStatusBars=!home&&lightSurface
-                        isAppearanceLightNavigationBars=!isMain&&lightSurface
+                        val lightStatus=!home&&lightSurface
+                        val lightNav=!isMain&&lightSurface
+                        if(isAppearanceLightStatusBars!=lightStatus)isAppearanceLightStatusBars=lightStatus
+                        if(isAppearanceLightNavigationBars!=lightNav)isAppearanceLightNavigationBars=lightNav
                     }
                 }
             }
