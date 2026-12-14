@@ -105,7 +105,9 @@ private fun allowed(pet: PetProfile): List<CareKind> = CareKind.entries.filter {
             val stocks=entries.filter { it.kind==CareKind.STOCK }.distinctBy { it.title.trim().lowercase() to it.unit }
             items(stocks) { log -> ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                 Text(log.title,style=MaterialTheme.typography.titleMedium)
-                Text("${text["stockLeft"]}: ${number(CareSchedule.stock(entries,log.title,log.unit),locale)} ${log.unit}")
+                val remaining=CareSchedule.stock(entries,log.title,log.unit)
+                Text("${text["stockLeft"]}: ${number(remaining,locale)} ${log.unit}")
+                if(log.details["threshold"]?.replace(',','.')?.toDoubleOrNull()?.let{remaining<=it}==true) Text(text["lowStock"],color=MaterialTheme.colorScheme.error)
                 CareSchedule.stockDays(entries,log.title,log.unit,System.currentTimeMillis())?.let { Text("${text["estimate"]}: ${number(it,locale)}") }
             } } }
         }
@@ -187,6 +189,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         CareKind.HEALTH -> listOf("provider","reason")
         CareKind.SYMPTOM -> listOf("severity","reason")
         CareKind.WATER,CareKind.WEIGHT,CareKind.WALK,CareKind.PLAY -> listOf("goal")
+        CareKind.STOCK -> listOf("threshold")
         else -> emptyList()
     }
     var status by remember { mutableStateOf(entry?.status ?: CareStatus.DONE) }
@@ -197,7 +200,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
     }
     AlertDialog(onDismissRequest=onDismiss,title={Text(text.kind(kind))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(title,{title=it},label={Text(text["title"])},singleLine=true,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(title,{title=it},label={Text(text["title"])},singleLine=true,modifier=Modifier.fillMaxWidth().testTag("care_editor_title"))
             if(kind.quantity) {
                 OutlinedTextField(amount,{amount=it},label={Text(text["amount"])},singleLine=true,modifier=Modifier.fillMaxWidth())
                 if(kind==CareKind.WEIGHT) {
@@ -234,7 +237,7 @@ private fun defaultUnit(kind:CareKind):String=when(kind){CareKind.FOOD,CareKind.
         }
     },confirmButton={TextButton(onClick={
         val a=parseAmount(amount)
-        if(details.values.any{it.length>300} || (repeat==RepeatRule.INTERVAL && (interval.toIntOrNull()?:0) !in 1..365) || title.isBlank()||title.length>120||notes.length>2000||unit.length>30||(amount.isNotBlank() && (a==null||unit.isBlank())) ||
+        if(details.values.any{it.length>300} || (kind==CareKind.STOCK && !details["threshold"].isNullOrBlank() && details["threshold"]?.replace(',','.')?.toDoubleOrNull()?.let{it.isFinite()&&it>=0}!=true) || (repeat==RepeatRule.INTERVAL && (interval.toIntOrNull()?:0) !in 1..365) || title.isBlank()||title.length>120||notes.length>2000||unit.length>30||(amount.isNotBlank() && (a==null||unit.isBlank())) ||
             (kind in listOf(CareKind.STOCK,CareKind.WEIGHT) && a==null) || (repeat!=RepeatRule.ONCE && end!=null && end!!<day)) {invalid=true;return@TextButton}
         val value=if(kind==CareKind.WEIGHT && unit=="lb") a?.div(2.2046226218) else a
         val canonicalUnit=if(kind==CareKind.WEIGHT) "kg" else if(value==null) "" else unit.trim()

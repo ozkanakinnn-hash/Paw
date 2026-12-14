@@ -97,7 +97,7 @@ class WalkService : Service(), LocationListener {
     }
     private fun hasLocation()=ContextCompat.checkSelfPermission(this,android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(this,android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED
-    @Suppress("MissingPermission")
+    @android.annotation.SuppressLint("MissingPermission") // hasLocation() checked before activation
     private fun activate(id:String) {
         activeId=id
         _running.value=id

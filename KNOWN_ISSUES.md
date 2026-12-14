@@ -24,7 +24,6 @@
   No exact-alarm entitlement, notification action/snooze, or remote caregiver notification.
 - GPS foreground tracking is device-test pending; approximate location may yield no
   sufficiently accurate points. Manual walking remains available.
-- Health subcategories use a common entry/plan editor. Dedicated missed-dose UI, module toggles,
-  stock alert thresholds, and broader analysis filters remain follow-up work.
+- Health subcategories use a common entry/plan editor. Dedicated missed-dose UI, module toggles, and broader analysis filters remain follow-up work.
 - Month/day calendar and basic recorded-data analysis exist; full notification settings are still pending.
 - Room schema v2 must be emitted by the real build; do not invent its identity hash.

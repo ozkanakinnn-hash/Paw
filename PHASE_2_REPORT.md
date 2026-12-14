@@ -28,7 +28,7 @@ so compilation, lint, Room-generated schema 2, APK, device and new JVM tests are
 Do not merge to the release branch before Android CI passes.
 
 ## Remaining scope
-Refined stock alerts, further schedule options, richer insights, settings and
+Further schedule options, richer insights, settings and
 manual device tests must be completed to satisfy all original Phase 2 requirements.
 Phase 3/4 are intentionally not implemented. See KNOWN_ISSUES.md.
 

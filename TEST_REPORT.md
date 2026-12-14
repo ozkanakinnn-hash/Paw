@@ -42,7 +42,7 @@
 
 - Offline SQLite migration (v1 schema fixture), existing profile retention, unique
   occurrence slots, cross-pet isolation, cascade deletion: PASS.
-- Localization structure: all 10 languages contain 75 new keys; PASS.
+- Localization structure: all 10 languages contain 77 new keys; PASS.
 - Manifest and backup rule XML parse: PASS.
 - Added 7 domain/translation tests and 2 Room/Robolectric tests. These are
   **not executed**. Historical Phase 1 results above are not a Phase 2 pass.

@@ -31,6 +31,7 @@ object CareReminders {
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
     fun refresh(context: Context, db: PawLifeDatabase) { scope.launch { try { run(context,db,false) } catch(e:CancellationException){throw e} catch(_:Exception) { /* retry on next app resume or system event */ } } }
+    @android.annotation.SuppressLint("MissingPermission") // enabled() above delivery checks POST_NOTIFICATIONS
     suspend fun run(context: Context, db: PawLifeDatabase, deliver: Boolean) = mutex.withLock {
         val manager = context.getSystemService(AlarmManager::class.java)
         manager.cancel(alarmIntent(context))
@@ -45,6 +46,21 @@ object CareReminders {
         val due=candidates.filter { it.at <= now && it.at >= now-86400000L }
         val language=(context.applicationContext as? PawLifeApplication)?.container?.settingsRepository?.observeSettings()?.first()?.language
         val text=CareText.forLocale(LocalizationRegistry.localeFor(language ?: com.example.domain.model.AppLanguage.SYSTEM))
+        // Low stock is opt-in via a user-entered threshold. One alert per low-stock episode.
+        val stocks=dao.stockEntries().map{it.domain()}.distinctBy{Triple(it.petId,it.title.trim().lowercase(java.util.Locale.ROOT),it.unit)}
+        val notificationManager=context.getSystemService(NotificationManager::class.java)
+        for(stock in stocks){
+            val threshold=stock.details["threshold"]?.replace(',','.')?.toDoubleOrNull()?.takeIf{it.isFinite()&&it>=0} ?: continue
+            val remaining=CareSchedule.stock(dao.entries(stock.petId).map{it.domain()},stock.title,stock.unit)
+            val key="stock:"+java.util.UUID.nameUUIDFromBytes((stock.petId+"|"+stock.title.trim().lowercase(java.util.Locale.ROOT)+"|"+stock.unit).toByteArray()).toString()
+            if(remaining>threshold){dao.clearDelivery(key);notificationManager.cancel(key.hashCode());continue}
+            if(dao.markDelivered(CareDeliveryEntity(key,stock.petId,now))!=-1L){
+                val channel="care_STOCK"
+                if(Build.VERSION.SDK_INT>=26) notificationManager.createNotificationChannel(NotificationChannel(channel,text.kind(CareKind.STOCK),NotificationManager.IMPORTANCE_DEFAULT))
+                val tap=PendingIntent.getActivity(context,key.hashCode(),Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("carePetId",stock.petId),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                notificationManager.notify(key.hashCode(),NotificationCompat.Builder(context,channel).setSmallIcon(R.drawable.ic_pawlife_logo).setContentTitle(text["lowStock"]).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(tap).build())
+            }
+        }
         if(deliver) due.forEach { o ->
             if (dao.markDelivered(CareDeliveryEntity(o.key,o.plan.petId,now)) != -1L) {
                 val notificationManager=context.getSystemService(NotificationManager::class.java)

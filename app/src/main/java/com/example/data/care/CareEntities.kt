@@ -39,6 +39,8 @@ interface CareDao {
     @Query("SELECT * FROM care_plans WHERE petId=:petId ORDER BY startDay, minute") fun observePlans(petId: String): kotlinx.coroutines.flow.Flow<List<CarePlanEntity>>
     @Query("SELECT * FROM care_entries WHERE petId=:petId ORDER BY time DESC") fun observeEntries(petId: String): kotlinx.coroutines.flow.Flow<List<CareEntryEntity>>
     @Query("SELECT * FROM care_plans WHERE archived=0 AND reminder=1") suspend fun reminderPlans(): List<CarePlanEntity>
+    @Query("SELECT * FROM care_entries WHERE kind='STOCK' AND status='DONE' ORDER BY time DESC") suspend fun stockEntries(): List<CareEntryEntity>
+    @Query("DELETE FROM care_deliveries WHERE slot=:slot") suspend fun clearDelivery(slot:String)
     @Query("SELECT * FROM care_entries WHERE petId=:petId") suspend fun entries(petId: String): List<CareEntryEntity>
     @Query("SELECT * FROM care_plans WHERE id=:id") suspend fun plan(id: String): CarePlanEntity?
     @Query("SELECT * FROM care_entries WHERE id=:id") suspend fun entry(id: String): CareEntryEntity?
@@ -51,5 +53,5 @@ interface CareDao {
     @Query("UPDATE care_plans SET archived=1, reminder=0 WHERE id=:id AND petId=:petId") suspend fun archive(id: String, petId: String)
     @Query("SELECT slot FROM care_deliveries WHERE at>=:since") suspend fun delivered(since: Long): List<String>
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun markDelivered(delivery: CareDeliveryEntity): Long
-    @Query("DELETE FROM care_deliveries WHERE at<:before") suspend fun pruneDelivered(before: Long)
+    @Query("DELETE FROM care_deliveries WHERE at<:before AND slot NOT LIKE 'stock:%'") suspend fun pruneDelivered(before: Long)
 }
